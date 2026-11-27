@@ -10,14 +10,7 @@ let
   home = config.home.homeDirectory;
 in
 {
-  options.myModules.bundles.cli = {
-    enable = lib.mkEnableOption "CLI bundle";
-    scriptsDir = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
-      default = null;
-      description = "Scripts linked into ~/.scripts; each repo sets its own (site.nix).";
-    };
-  };
+  options.myModules.bundles.cli.enable = lib.mkEnableOption "CLI bundle";
 
   config = lib.mkIf config.myModules.bundles.cli.enable {
     myModules.apps =
@@ -81,8 +74,9 @@ in
       psmisc # killall, fuser, pstree
     ];
 
-    home.file.".scripts" = lib.mkIf (config.myModules.bundles.cli.scriptsDir != null) {
-      source = config.myModules.bundles.cli.scriptsDir;
+    # Every host gets every script; repo tooling (privacy-check, readme-tree-update) also stays in each repo
+    home.file.".scripts" = {
+      source = ../../../static/scripts;
       recursive = true;
       executable = true;
     };
