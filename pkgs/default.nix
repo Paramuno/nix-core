@@ -4,6 +4,6 @@
 { pkgs, ... }:
 {
   mpv-clipboard = pkgs.callPackage ./mpv-clipboard.nix { };
-  pi-coding-agent = pkgs.callPackage ./pi-coding-agent.nix { };
+  pi-coding-agent = pkgs.callPackage ./pi-coding-agent { };
   pureref-bin = pkgs.callPackage ./pureref-bin.nix { };
 }

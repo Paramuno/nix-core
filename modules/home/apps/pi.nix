@@ -7,7 +7,7 @@
 {
   options.myModules.apps.pi.enable = lib.mkEnableOption "pi";
   config = lib.mkIf config.myModules.apps.pi.enable {
-    home.packages = [ pkgs.pi-coding-agent ]; # pkgs/pi-coding-agent.nix (version pin)
+    home.packages = [ pkgs.pi-coding-agent ]; # pkgs/pi-coding-agent (version + lockfile pin)
 
     home.file.".pi/agent/models.json".text = builtins.toJSON {
       providers = lib.mapAttrs (_: e: {
