@@ -60,13 +60,14 @@ in
       shellAliases = {
         nd = "zellij delete-session '${name}' --force";
       }
-      # Rebuild this host (regenerates docs/TREE.md, stages everything): primary user's checkout + sudo.
+      # Rebuild this host (regenerates docs/TREE.md, stages everything). --sudo: evaluate and build as you
+      # (one fetch cache, yours), sudo only to activate.
       # nsc: same, but against the local nix-core checkout instead of the locked core (test before pushing).
       # nsu: lock to core's latest pushed commit, then rebuild (one host per repo; commit flake.lock).
       // lib.optionalAttrs (config.home.username == user) {
-        ns = "cd ${flakePath} && ./static/scripts/readme-tree-update.sh && git add -A && sudo nixos-rebuild switch --flake .#${name} && cd -";
-        nsc = "cd ${flakePath} && ./static/scripts/readme-tree-update.sh && git add -A && git -C ${corePath} add -A && sudo nixos-rebuild switch --flake .#${name} --override-input core ${corePath} && cd -";
-        nsu = "cd ${flakePath} && nix flake update core && ./static/scripts/readme-tree-update.sh && git add -A && sudo nixos-rebuild switch --flake .#${name} && cd -";
+        ns = "cd ${flakePath} && ./static/scripts/readme-tree-update.sh && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
+        nsc = "cd ${flakePath} && ./static/scripts/readme-tree-update.sh && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
+        nsu = "cd ${flakePath} && nix flake update core && ./static/scripts/readme-tree-update.sh && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
       }
       # VeraCrypt vault (pass → sudo rule in modules/nixos/features/veracrypt.nix; argv must match it)
       // lib.optionalAttrs (osConfig.myModules.system.veracrypt.enable or false) {
