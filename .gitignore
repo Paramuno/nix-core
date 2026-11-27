@@ -1,0 +1,13 @@
+static/labguide/packages.json
+secrets/hostkeys/*
+!secrets/hostkeys/*.pub
+.direnv/
+.result/
+result
+result-*
+*.patch
+repomix-output*
+# never commit plaintext secrets; use agenix (secrets/*.age) or pass
+*.key
+*.pem
+.env
