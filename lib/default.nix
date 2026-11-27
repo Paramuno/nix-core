@@ -16,7 +16,7 @@ in
       tailnet, # Tailscale MagicDNS suffix; deployment.targetHost defaults to <name>.<tailnet>
       keys ? {
         admins = [ ];
-      }, # lib/keys.nix: `admins` may log in as the primary user and root on every host
+      }, # lib/keys.nix: `admins` log in as the primary user and root, `userOnly` as the primary user only
       packages ? _: { }, # { pkgs, inputs } -> local packages, added to pkgs.<name>
       hyprlandCheckHost ? null, # host whose Hyprland config `nix flake check` parses
       extraOutputs ? _: { }, # { pkgs, lib, inputs, nixosConfigurations } -> outputs, merged recursively
@@ -96,6 +96,7 @@ in
           inherit (host) name user;
           inherit tailnet;
           adminKeys = keys.admins;
+          userKeys = keys.userOnly or [ ];
         };
       };
 

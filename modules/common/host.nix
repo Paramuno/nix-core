@@ -38,5 +38,10 @@ in
       default = [ ];
       description = "SSH keys that may log in as the primary user and root (repo's lib/keys.nix admins).";
     };
+    userKeys = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      description = "SSH keys that may log in as the primary user only (lib/keys.nix userOnly).";
+    };
   };
 }
