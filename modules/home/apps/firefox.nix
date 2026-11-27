@@ -1,0 +1,142 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+{
+  options.myModules.apps.firefox.enable = lib.mkEnableOption "firefox";
+  config = lib.mkIf config.myModules.apps.firefox.enable {
+    programs.firefox = {
+      enable = true;
+      # configPath = "${config.xdg.configHome}/mozilla/firefox";
+      configPath = ".mozilla/firefox";
+      profiles.default = {
+        id = 0;
+        name = "default";
+        isDefault = true;
+        settings = {
+          "extensions.autoDisableScopes" = 0;
+          "browser.startup.homepage" = "about:newtab";
+          "browser.tabs.warnOnClose" = false;
+          "widget.use-xdg-desktop-portal.file-picker" = 1; # yazi portal picker
+          "toolkit.legacyUserProfileCustomizations.stylesheets" = true; # enable custom stylesheets
+          "browser.tabs.inTitlebar" = 1; # firefox must use it's own titlebar to be targeteable by css
+          "browser.tabs.drawInTitlebar" = true;
+          "signon.rememberSignons" = false; # no password remember prompt
+          "ui.key.menuAccessKeyFocuses" = false; # remove alt menu focus
+          "browser.download.folderList" = 2; # 0 desktop | 1 system downloads | 2 custom location
+          "browser.download.dir" = "${config.home.homeDirectory}/Downloads";
+          "widget.wayland.fractional-scale.enabled" = true;
+          "layout.css.devPixelsPerPx" = "1.33"; # Scaling for firefox only
+          "browser.quitShortcut.disabled" = true; # no <C-q> to quit
+          "browser.urlbar.autoFill.adaptiveHistory.enabled" = true; # autofill URL
+          "extensions.update.enabled" = false; # nix pins addon versions
+          "extensions.webextensions.keepStorageOnUninstall" = true;
+          "extensions.webextensions.keepUuidOnUninstall" = true;
+        };
+        bookmarks = {
+          force = true;
+          settings = [
+            {
+              name = "Telegram Web";
+              keyword = "te";
+              url = "https://web.telegram.org";
+            }
+          ];
+        };
+        search = {
+          force = true;
+          default = "google";
+          engines = {
+            "Gemini" = {
+              urls = [
+                {
+                  template = "https://gemini.google.com/app?q={searchTerms}";
+                }
+              ];
+              icon = "https://gstatic.com/images/branding/product/1x/gemini_48dp.png";
+              updateInterval = 24 * 60 * 60 * 1000;
+              definedAliases = [ "@g" ];
+            };
+            "Nix Packages" = {
+              # another search engine example
+              urls = [
+                {
+                  template = "https://search.nixos.org/packages";
+                  params = [
+                    {
+                      name = "type";
+                      value = "packages";
+                    }
+                    {
+                      name = "query";
+                      value = "{searchTerms}";
+                    }
+                  ];
+                }
+              ];
+              icon = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
+              definedAliases = [ "@np" ];
+            };
+          };
+        };
+        userChrome = ''
+          /* Hide the Minimize, Maximize, and Close buttons */
+          .titlebar-buttonbox-container {
+            display: none !important;
+          }
+          /* Optional: Also hide the space they leave behind in the nav-bar */
+          #nav-bar .titlebar-buttonbox-container {
+            display: none !important;
+          }
+          /* Optional: If using tabs in titlebar, remove the extra padding on the right */
+          .titlebar-spacer[type="post-tabs"] {
+            display: none !important;
+          }
+        '';
+        extensions.packages =
+          with pkgs.nur.repos.rycee.firefox-addons;
+          [
+            vimium-c
+            darkreader
+            violentmonkey
+            bitwarden
+            # onetab
+            reddit-enhancement-suite
+            copy-as-markdown
+            ublock-origin
+            videospeed
+            aw-watcher-web
+          ]
+          ++ [
+            (buildFirefoxXpiAddon {
+              pname = "nonstop-vimium";
+              version = "0.0.7"; # Verify current version
+              addonId = "nonstop-vimium-c@example.com";
+              url = "https://addons.mozilla.org/firefox/downloads/file/4744068/nonstop_vimium-0.0.7.xpi";
+              sha256 = "0kid50hg2919m75647nrviqfka0kds9wcx9dpdjdxz502pqsr222";
+              meta = with pkgs.lib; {
+                description = "Makes Vimium C work in the PDF view on Firefox.";
+                license = licenses.unfree;
+                platforms = platforms.all;
+              };
+            })
+            (
+              if lib.versionAtLeast (lib.getVersion onetab) "2.20" then
+                onetab
+              else
+                buildFirefoxXpiAddon {
+                  pname = "onetab";
+                  version = "2.20";
+                  addonId = "extension@one-tab.com";
+                  url = "https://addons.mozilla.org/firefox/downloads/file/5042610/onetab-2.20.xpi";
+                  sha256 = "f4cbd1015e1c265f31dc7d8e74252b7ac57dafe93bd3df32d8e64d59230f4174";
+                  meta.license = pkgs.lib.licenses.unfree;
+                }
+            )
+          ];
+      };
+    };
+  };
+}

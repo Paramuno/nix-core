@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fail on app runtime state / personal file paths. Public file: patterns only, never literal personal strings;
+# nix-core is public and feeds every host: fail on app runtime state, personal paths, personal
+# email addresses and tailnet names. Public file: patterns only, never literal personal strings;
 # prints file names, never matches. Runs on git-tracked files (pre-commit) or the whole tree (flake check).
 # (Bracketed chars keep the patterns from matching this file.)
 set -euo pipefail
@@ -12,7 +13,9 @@ fi
 state='(^|/)(vlc-qt-interface\.conf|vifminfo[^/]*|recently-used\.xbel|[^/]*_history|repomix-output[^/]*)$'
 bad=$(
   files | grep -zE "$state" | tr '\0' '\n' || true
-  files | xargs -0 -r grep -lsIE -e '/run/medi[a]/[^/[:space:]]+/[^[:space:]]' -e '^\[RecentsMR[L]\]' -e 'filedialog-pat[h]' || true
+  files | xargs -0 -r grep -lsIE -e '/run/medi[a]/[^/[:space:]]+/[^[:space:]]' -e '^\[RecentsMR[L]\]' -e 'filedialog-pat[h]' \
+    -e '/hom[e]/[a-z_][a-z0-9_-]*/' -e '[A-Za-z0-9._%+-]+@(gmail|googlemail|yahoo|hotmail|outlook|proton|protonmail|icloud|gmx|web)\.' \
+    -e 'tail[0-9a-f]{6}\.ts\.ne[t]' || true
 )
 bad=$(sort -u <<<"$bad")
 [ -z "$bad" ] || {
