@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Use cc2's Edge0 from any LAN computer with pi (Linux, macOS, WSL/Git Bash). See docs/EDGE0.md.
+# Use cc2's Edge0 from any LAN computer with pi (Linux, macOS, WSL/Git Bash). See ccnix's docs/EDGE0.md.
 #   edge0-connect.sh up       install pi if missing, tunnel localhost:18000 → cc2:8000,
 #                             start edge0 if idle, add the pi provider
 #   edge0-connect.sh down     close the tunnel (edge0 keeps running for others)
