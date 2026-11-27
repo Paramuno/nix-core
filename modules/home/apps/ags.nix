@@ -4,7 +4,8 @@
   pkgs,
   ...
 }:
-# Requires mutable json structure
+# The keybind overlay saves label edits to keyboard-layout.json: the primary user gets a live link into
+# the core checkout so they land in git; other users (alle) get a read-only store copy.
 {
   options.myModules.apps.ags.enable = lib.mkEnableOption "ags";
   config = lib.mkIf config.myModules.apps.ags.enable {
@@ -16,6 +17,9 @@
     };
 
     xdg.configFile."ags".source =
-      config.lib.file.mkOutOfStoreSymlink "${config.myModules.host.corePath}/static/ags";
+      if config.home.username == config.myModules.host.user then
+        config.lib.file.mkOutOfStoreSymlink "${config.myModules.host.corePath}/static/ags"
+      else
+        ../../../static/ags;
   };
 }

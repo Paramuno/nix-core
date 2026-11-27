@@ -6,7 +6,7 @@
   ...
 }:
 let
-  inherit (config.myModules.host) corePath;
+  inherit (config.myModules.host) corePath user;
   home = config.home.homeDirectory;
 in
 {
@@ -104,7 +104,13 @@ in
     };
 
     xdg.configFile = {
-      "nvim".source = config.lib.file.mkOutOfStoreSymlink "${corePath}/static/nvim";
+      # Primary user: live link into the core checkout (edits apply at once, lazy-lock.json is writable).
+      # Other users (alle) can't read that home: read-only store copy.
+      "nvim".source =
+        if config.home.username == user then
+          config.lib.file.mkOutOfStoreSymlink "${corePath}/static/nvim"
+        else
+          ../../../static/nvim;
       # Apps replace this file when you pick a default app; the repo copy wins on every switch.
       # Change defaults in static/mimeapps.list.
       "mimeapps.list" = {
