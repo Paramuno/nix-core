@@ -13,6 +13,7 @@ let
     corePath
     ;
   vc = "/run/current-system/sw/bin/veracrypt";
+  tree = "bash ${../../../static/scripts/readme-tree-update.sh}"; # writes the repo's docs/TREE.md
 in
 {
   options.myModules.apps.zsh.enable = lib.mkEnableOption "zsh";
@@ -65,9 +66,9 @@ in
       # nsc: same, but against the local nix-core checkout instead of the locked core (test before pushing).
       # nsu: lock to core's latest pushed commit, then rebuild (one host per repo; commit flake.lock).
       // lib.optionalAttrs (config.home.username == user) {
-        ns = "cd ${flakePath} && ./static/scripts/readme-tree-update.sh && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
-        nsc = "cd ${flakePath} && ./static/scripts/readme-tree-update.sh && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
-        nsu = "cd ${flakePath} && nix flake update core && ./static/scripts/readme-tree-update.sh && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
+        ns = "cd ${flakePath} && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
+        nsc = "cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
+        nsu = "cd ${flakePath} && nix flake update core && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
       }
       # VeraCrypt vault (pass → sudo rule in modules/nixos/features/veracrypt.nix; argv must match it)
       // lib.optionalAttrs (osConfig.myModules.system.veracrypt.enable or false) {

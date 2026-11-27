@@ -213,7 +213,10 @@ in
           gitleaks = run "gitleaks" [
             pkgs.gitleaks
           ] "gitleaks dir --no-banner --redact --exit-code 1 .";
-          privacy = run "privacy" [ ] "bash static/scripts/privacy-check.sh";
+          # core's script for every repo; --strict for core itself (public, feeds every host)
+          privacy =
+            run "privacy" [ ]
+              "bash ${coreRoot + "/static/scripts/privacy-check.sh"}${lib.optionalString isCore " --strict"}";
         }
         // lib.optionalAttrs (hyprlandCheckHost != null) {
           # Parse the host's real Hyprland config (hyprland.lua + sources.lua) with the locked Hyprland

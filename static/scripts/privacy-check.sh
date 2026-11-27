@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# nix-core is public and feeds every host: fail on app runtime state, personal paths, personal
-# email addresses and tailnet names. Public file: patterns only, never literal personal strings;
-# prints file names, never matches. Runs on git-tracked files (pre-commit) or the whole tree (flake check).
+# Fail on app runtime state and personal media paths; --strict (nix-core: public, feeds every host) also
+# on /home/<name>/ paths, personal email addresses and tailnet names. Public file: patterns only, never
+# literal personal strings; prints file names, never matches. Runs on git-tracked files (pre-commit) or
+# the whole tree (flake check). Usage: privacy-check.sh [--strict] [dir]
 # (Bracketed chars keep the patterns from matching this file.)
 set -euo pipefail
+strict=()
+if [ "${1:-}" = --strict ]; then
+  strict=(-e '/hom[e]/[a-z_][a-z0-9_-]*/' -e '[A-Za-z0-9._%+-]+@(gmail|googlemail|yahoo|hotmail|outlook|proton|protonmail|icloud|gmx|web)\.' -e 'tail[0-9a-f]{6}\.ts\.ne[t]')
+  shift
+fi
 cd "${1:-.}"
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   files() { git ls-files -z; }
@@ -14,8 +20,7 @@ state='(^|/)(vlc-qt-interface\.conf|vifminfo[^/]*|recently-used\.xbel|[^/]*_hist
 bad=$(
   files | grep -zE "$state" | tr '\0' '\n' || true
   files | xargs -0 -r grep -lsIE -e '/run/medi[a]/[^/[:space:]]+/[^[:space:]]' -e '^\[RecentsMR[L]\]' -e 'filedialog-pat[h]' \
-    -e '/hom[e]/[a-z_][a-z0-9_-]*/' -e '[A-Za-z0-9._%+-]+@(gmail|googlemail|yahoo|hotmail|outlook|proton|protonmail|icloud|gmx|web)\.' \
-    -e 'tail[0-9a-f]{6}\.ts\.ne[t]' || true
+    "${strict[@]}" || true
 )
 bad=$(sort -u <<<"$bad")
 [ -z "$bad" ] || {
