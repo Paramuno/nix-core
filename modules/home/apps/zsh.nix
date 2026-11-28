@@ -56,6 +56,43 @@ in
 
         # Reclaim these fasd bindings, this removes the Alt-l closing shell bug
         bindkey -r '^[l' '^[j' '^[k' '^[h'
+      ''
+      + lib.optionalString (config.home.username == user) ''
+
+        # ncp "msg": commit everything in nix-core and publish it. Straight to main where this host may
+        # (your account, dell); otherwise (lab deploy key) as a lab/ branch, printing the PR link.
+        ncp() {
+          local c=${corePath} cur b
+          git -C $c add -A && git -C $c commit -qm "''${1:?usage: ncp \"message\"}" || return
+          cur=$(git -C $c branch --show-current)
+          if [ "$cur" != main ]; then
+            git -C $c push -q origin "$cur" && echo "nix-core: updated $cur (its PR picks it up)"
+          elif ! git -C $c pull -q --rebase origin main; then
+            echo "nix-core: rebase onto origin/main failed, resolve it by hand"; return 1
+          elif git -C $c push -q origin main 2>/dev/null; then
+            echo "nix-core: pushed to main"
+          else
+            b=lab/$(hostname)-$(date +%m%d-%H%M)
+            git -C $c switch -qc "$b" && git -C $c branch -qf main origin/main && git -C $c push -qu origin "$b" &&
+              echo "nix-core: open, wait for green, squash-merge: https://github.com/Paramuno/nix-core/compare/main...$b?expand=1"
+          fi
+        }
+
+        # ncs: back to main once a lab/ branch's PR is merged (GitHub deletes merged branches), then pull.
+        # Fails while the PR is still open, which stops nsu.
+        ncs() {
+          local c=${corePath} cur
+          git -C $c fetch -q --prune origin || return
+          cur=$(git -C $c branch --show-current)
+          if [ "$cur" != main ]; then
+            if git -C $c rev-parse -q --verify "origin/$cur" >/dev/null; then
+              echo "nix-core: $cur not merged yet (merge its PR, then rerun)"; return 1
+            fi
+            [ -z "$(git -C $c status --porcelain)" ] || { echo "nix-core: uncommitted changes on $cur"; return 1; }
+            git -C $c switch -q main && git -C $c branch -qD "$cur"
+          fi
+          git -C $c merge -q --ff-only origin/main 2>/dev/null || echo "nix-core: local main differs from origin, not pulled"
+        }
       '';
 
       shellAliases = {
@@ -64,11 +101,11 @@ in
       # Rebuild this host (regenerates docs/TREE.md, stages everything). --sudo: evaluate and build as you
       # (one fetch cache, yours), sudo only to activate.
       # nsc: same, but against the local nix-core checkout instead of the locked core (test before pushing).
-      # nsu: lock to core's latest pushed commit, then rebuild (one host per repo; commit flake.lock).
+      # nsu: sync the nix-core checkout (ncs), lock to core's latest commit, rebuild (one host per repo).
       // lib.optionalAttrs (config.home.username == user) {
         ns = "cd ${flakePath} && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
         nsc = "cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
-        nsu = "cd ${flakePath} && nix flake update core && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
+        nsu = "ncs && cd ${flakePath} && nix flake update core && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
       }
       # VeraCrypt vault (pass → sudo rule in modules/nixos/features/veracrypt.nix; argv must match it)
       // lib.optionalAttrs (osConfig.myModules.system.veracrypt.enable or false) {
