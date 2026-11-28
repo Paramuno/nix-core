@@ -93,6 +93,21 @@ in
           fi
           git -C $c merge -q --ff-only origin/main 2>/dev/null || echo "nix-core: local main differs from origin, not pulled"
         }
+
+        # nsu: ncs, lock to core's latest commit, rebuild (one host per repo), then commit and push only
+        # flake.lock, titled with the newest core commit's subject (body: every core commit it pulls in).
+        nsu() {
+          local f=${flakePath} c=${corePath} old new
+          ncs || return
+          old=$(git -C $f show HEAD:flake.lock | jq -r .nodes.core.locked.rev)
+          (cd $f && nix flake update core && ${tree} && git add -A &&
+            nixos-rebuild switch --sudo --flake .#${name}) || return
+          new=$(jq -r .nodes.core.locked.rev $f/flake.lock)
+          [ "$old" = "$new" ] && return
+          git -C $f commit -q -m "$(git -C $c log -1 --format=%s $new)" \
+            -m "$(git -C $c log --format='core %h %s' $old..$new 2>/dev/null || echo "core $new")" -- flake.lock &&
+            { git -C $f push -q && echo "lock bump pushed" || echo "lock bump committed, push failed"; }
+        }
       '';
 
       shellAliases = {
@@ -101,11 +116,9 @@ in
       # Rebuild this host (regenerates docs/TREE.md, stages everything). --sudo: evaluate and build as you
       # (one fetch cache, yours), sudo only to activate.
       # nsc: same, but against the local nix-core checkout instead of the locked core (test before pushing).
-      # nsu: sync the nix-core checkout (ncs), lock to core's latest commit, rebuild (one host per repo).
       // lib.optionalAttrs (config.home.username == user) {
         ns = "cd ${flakePath} && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
         nsc = "cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
-        nsu = "ncs && cd ${flakePath} && nix flake update core && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
       }
       # VeraCrypt vault (pass → sudo rule in modules/nixos/features/veracrypt.nix; argv must match it)
       // lib.optionalAttrs (osConfig.myModules.system.veracrypt.enable or false) {
