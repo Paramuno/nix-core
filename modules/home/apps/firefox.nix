@@ -43,6 +43,21 @@
               keyword = "te";
               url = "https://web.telegram.org";
             }
+            {
+              name = "Tailscale Machines";
+              keyword = "ma";
+              url = "https://console.tailscale.com/admin/machines";
+            }
+            {
+              name = "Webmail KHM";
+              keyword = "we";
+              url = "https://idp.khm.de/idp/profile/SAML2/Redirect/SSO?execution=e1s1";
+            }
+            {
+              name = "Claude code";
+              keyword = "co";
+              url = "https://claude.ai/code/";
+            }
           ];
         };
         search = {

@@ -71,3 +71,13 @@ customCommands:
     context: "commits, subCommits, reflogCommits"
     command: "git show {{.SelectedCommit.Hash}} | wl-copy >/dev/null 2>&1"
     loadingText: "Copying diff..."
+
+keybinding:
+  universal:
+    openFile: O
+    openRecentRepos: o
+  branches:
+    createPullRequest: O
+    viewPullRequestOptions: <alt+o>
+  commits:
+    openInBrowser: O
