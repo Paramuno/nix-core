@@ -59,11 +59,15 @@ in
       ''
       + lib.optionalString (config.home.username == user) ''
 
-        # ncp "msg": commit everything in nix-core and publish it. Straight to main where this host may
-        # (your account, dell); otherwise (lab deploy key) as a lab/ branch, printing the PR link.
-        ncp() {
-          local c=${corePath} cur b
-          git -C $c add -A && git -C $c commit -qm "''${1:?usage: ncp \"message\"}" || return
+        # nsc [msg]: commit everything in nix-core and publish it, prompting for the message if not given.
+        # Straight to main where this host may (your account, dell); otherwise (lab deploy key) as a lab/
+        # branch, printing the PR link.
+        nsc() {
+          local c=${corePath} cur b msg="$*"
+          [ -n "$(git -C $c status --porcelain)" ] || { echo "nix-core: nothing to commit"; return 1; }
+          [ -n "$msg" ] || read -r "msg?nix-core commit: "
+          [ -n "$msg" ] || { echo "nix-core: empty message, nothing committed"; return 1; }
+          git -C $c add -A && git -C $c commit -qm "$msg" || return
           cur=$(git -C $c branch --show-current)
           if [ "$cur" != main ]; then
             git -C $c push -q origin "$cur" && echo "nix-core: updated $cur (its PR picks it up)"
@@ -115,10 +119,10 @@ in
       }
       # Rebuild this host (regenerates docs/TREE.md, stages everything). --sudo: evaluate and build as you
       # (one fetch cache, yours), sudo only to activate.
-      # nsc: same, but against the local nix-core checkout instead of the locked core (test before pushing).
+      # nstest: same, but against the local nix-core checkout instead of the locked core (test before pushing).
       // lib.optionalAttrs (config.home.username == user) {
         ns = "cd ${flakePath} && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
-        nsc = "cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
+        nstest = "cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
       }
       # VeraCrypt vault (pass → sudo rule in modules/nixos/features/veracrypt.nix; argv must match it)
       // lib.optionalAttrs (osConfig.myModules.system.veracrypt.enable or false) {
