@@ -107,7 +107,7 @@ in
           (cd $f && nix flake update core && ${tree} && git add -A &&
             nixos-rebuild switch --sudo --flake .#${name}) || return
           new=$(jq -r .nodes.core.locked.rev $f/flake.lock)
-          [ "$old" = "$new" ] && return
+          [ "$old" = "$new" ] && { echo "core unchanged"; return; }
           git -C $f commit -q -m "$(git -C $c log -1 --format=%s $new)" \
             -m "$(git -C $c log --format='core %h %s' $old..$new 2>/dev/null || echo "core $new")" -- flake.lock &&
             { git -C $f push -q && echo "lock bump pushed" || echo "lock bump committed, push failed"; }
