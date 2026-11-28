@@ -9,7 +9,7 @@ end
 b("O", exec("obsidian"))
 b("SHIFT + O", exec("~/.scripts/obsidian-mount.sh > $XDG_RUNTIME_DIR/vault-debug.log 2>&1"))
 b("T", exec("kitty -e tgt"))
-b("SHIFT + T", hl.dsp.dpms({ action = "on" }))
+b("SHIFT + T", hl.dsp.dpms({ action = "toggle" }))
 
 b("U", exec("kitty -e nvim"))
 b("Y", exec("kitty -e yazi"))
