@@ -98,11 +98,12 @@ in
           git -C $c merge -q --ff-only origin/main 2>/dev/null || echo "nix-core: local main differs from origin, not pulled"
         }
 
-        # nsu: ncs, lock to core's latest commit, rebuild (one host per repo), then commit and push only
+        # nsu: ncs, pull the host repo, lock to core's latest commit, rebuild, then commit and push only
         # flake.lock, titled with the newest core commit's subject (body: every core commit it pulls in).
         nsu() {
           local f=${flakePath} c=${corePath} old new
           ncs || return
+          git -C $f pull -q --ff-only || { echo "$f: can't fast-forward, sync it by hand"; return 1; }
           old=$(git -C $f show HEAD:flake.lock | jq -r .nodes.core.locked.rev)
           (cd $f && nix flake update core && ${tree} && git add -A &&
             nixos-rebuild switch --sudo --flake .#${name}) || return
