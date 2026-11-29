@@ -1,9 +1,13 @@
 import 'gi://Gtk?version=3.0';
+import GLib from 'gi://GLib';
 import Hyprland from 'resource:///com/github/Aylur/ags/service/hyprland.js';
 import Widget from 'resource:///com/github/Aylur/ags/widget.js';
 import Variable from 'resource:///com/github/Aylur/ags/variable.js';
 import App from 'resource:///com/github/Aylur/ags/app.js';
 import * as Utils from 'resource:///com/github/Aylur/ags/utils.js';
+
+// Per-user state files shared with shared_binds.lua ($XDG_RUNTIME_DIR, not /tmp: lab hosts are multi-user)
+const RUNTIME = GLib.get_user_runtime_dir();
 
 // --- 1. DATA LOADING ---
 const jsonPath = `${App.configDir}/keyboard-layout.json`;
@@ -74,7 +78,7 @@ const mods = {
 };
 
 const setupModTracker = (modName) => {
-  const path = `/tmp/ags-mod-${modName}`;
+  const path = `${RUNTIME}/ags-mod-${modName}`;
   Utils.exec(`sh -c "echo '0' > ${path}"`);
 
   // Inotify pushes the update the exact microsecond the file changes
@@ -91,7 +95,7 @@ Object.keys(mods).forEach(setupModTracker);
 
 // 2.5 Monitor the active chord file
 const setupChordTracker = () => {
-  const path = `/tmp/ags-active-chord`;
+  const path = `${RUNTIME}/ags-active-chord`;
   Utils.exec(`sh -c "echo 'none' > ${path}"`);
   Utils.monitorFile(path, () => {
     try { activeChord.value = Utils.readFile(path).trim() || "none"; } catch (err) { }

@@ -58,7 +58,7 @@
             {
               name = "Webmail KHM";
               keyword = "we";
-              url = "https://idp.khm.de/idp/profile/SAML2/Redirect/SSO?execution=e1s1";
+              url = "https://webmail.khm.de";
             }
             {
               name = "Claude code";
