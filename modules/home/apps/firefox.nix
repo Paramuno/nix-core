@@ -28,7 +28,7 @@
           "browser.download.folderList" = 2; # 0 desktop | 1 system downloads | 2 custom location
           "browser.download.dir" = "${config.home.homeDirectory}/Downloads";
           "widget.wayland.fractional-scale.enabled" = true;
-          "layout.css.devPixelsPerPx" = "1.33"; # Scaling for firefox only
+          "layout.css.devPixelsPerPx" = "1.5"; # Scaling for firefox only
           "browser.quitShortcut.disabled" = true; # no <C-q> to quit
           "browser.urlbar.autoFill.adaptiveHistory.enabled" = true; # autofill URL
           "extensions.update.enabled" = false; # nix pins addon versions
