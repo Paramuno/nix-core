@@ -5,7 +5,14 @@
   ...
 }:
 {
-  options.myModules.apps.firefox.enable = lib.mkEnableOption "firefox";
+  options.myModules.apps.firefox = {
+    enable = lib.mkEnableOption "firefox";
+    scale = lib.mkOption {
+      type = lib.types.str;
+      default = "1.5";
+      description = "layout.css.devPixelsPerPx (Firefox-only scaling).";
+    };
+  };
   config = lib.mkIf config.myModules.apps.firefox.enable {
     programs.firefox = {
       enable = true;
@@ -28,7 +35,7 @@
           "browser.download.folderList" = 2; # 0 desktop | 1 system downloads | 2 custom location
           "browser.download.dir" = "${config.home.homeDirectory}/Downloads";
           "widget.wayland.fractional-scale.enabled" = true;
-          "layout.css.devPixelsPerPx" = "1.5"; # Scaling for firefox only
+          "layout.css.devPixelsPerPx" = config.myModules.apps.firefox.scale;
           "browser.quitShortcut.disabled" = true; # no <C-q> to quit
           "browser.urlbar.autoFill.adaptiveHistory.enabled" = true; # autofill URL
           "extensions.update.enabled" = false; # nix pins addon versions
