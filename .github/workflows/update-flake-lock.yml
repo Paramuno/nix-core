@@ -1,5 +1,6 @@
 # Weekly flake.lock bump as a PR, then dispatch check.yml on it: PRs opened with
 # GITHUB_TOKEN trigger no workflows, but workflow_dispatch is exempt (no PAT needed).
+# Plain nix/git/gh: no third-party actions besides install-nix-action touch the token.
 # Needs Settings → Actions → General → "Allow GitHub Actions to create and approve
 # pull requests". Never auto-merge: a core bump reaches root on every host of both repos.
 name: update-flake-lock
@@ -11,20 +12,29 @@ permissions:
   contents: write
   pull-requests: write
   actions: write # dispatch check.yml
+concurrency: update-flake-lock
 jobs:
   lockfile:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: update_flake_lock_action
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
-      - uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
-        id: update
-        with:
-          branch: update_flake_lock_action
-          pr-title: "flake.lock: update"
-          pr-labels: dependencies
-      - name: Run check on the PR branch
-        if: steps.update.outputs.pull-request-number != '' && steps.update.outputs.pull-request-operation != 'closed'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref update_flake_lock_action
+      - name: Update flake.lock and open/refresh the PR
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          base=$(git rev-parse HEAD)
+          # Commit body lists every input change (old → new rev and date)
+          nix flake update --commit-lock-file
+          [ "$(git rev-parse HEAD)" != "$base" ] || { echo "flake.lock already current"; exit 0; }
+          git push --force origin "$BRANCH" # bot-owned branch, rebuilt from main each run
+          body=$(git log -1 --format=%b)
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then gh pr edit "$pr" --body "$body"
+          else gh pr create --head "$BRANCH" --title "flake.lock: update" --body "$body"; fi
+          gh workflow run check.yml --ref "$BRANCH"
