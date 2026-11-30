@@ -27,5 +27,7 @@
       __GLX_VENDOR_LIBRARY_NAME = "nvidia";
     };
     programs.nix-ld.libraries = [ config.hardware.nvidia.package ];
+    # Fails after a driver bump until reboot (version mismatch): reboot, then rerun nix-smoke
+    myModules.system.smoke.checks.nvidia = "nvidia-smi -L";
   };
 }

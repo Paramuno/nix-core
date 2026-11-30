@@ -103,15 +103,25 @@ in
         nsu() {
           local f=${flakePath} c=${corePath} old new
           ncs || return
+          git -C $f restore --staged --worktree flake.lock # left by an interrupted nsu; redone below
           git -C $f pull -q --ff-only || { echo "$f: can't fast-forward, sync it by hand"; return 1; }
           old=$(git -C $f show HEAD:flake.lock | jq -r .nodes.core.locked.rev)
           (cd $f && nix flake update core && ${tree} && git add -A &&
             nixos-rebuild switch --sudo --flake .#${name}) || return
+          nix-smoke || { echo "lock not pushed. Undo: sudo nixos-rebuild switch --rollback"; return 1; }
           new=$(jq -r .nodes.core.locked.rev $f/flake.lock)
           [ "$old" = "$new" ] && { echo "core unchanged"; return; }
           git -C $f commit -q -m "core: $(git -C $c log -1 --format=%s $new)" \
             -m "$(git -C $c log --format='core %h %s' $old..$new 2>/dev/null || echo "core $new")" -- flake.lock &&
             { git -C $f push -q && echo "lock bump pushed" || echo "lock bump committed, push failed"; }
+        }
+
+        # nsd <colmena --on targets>: smoke-test this host, build every target here before touching
+        # any, apply, then smoke-test them. Undo one: colmena exec --on <h> -- nixos-rebuild switch --rollback
+        nsd() {
+          local on=''${1:?usage: nsd dell,imac | @tag}
+          nix-smoke && (cd ${flakePath} && colmena build --on "$on" &&
+            colmena apply --on "$on" && colmena exec --on "$on" -- nix-smoke)
         }
       '';
 

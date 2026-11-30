@@ -13,5 +13,10 @@
       package = pkgs.ollama-cuda;
       # Models: services.ollama.loadModels in the host (or site) config; pulled in the background
     };
+    myModules.system.smoke.checks.ollama =
+      let
+        url = "http://${config.services.ollama.host}:${toString config.services.ollama.port}/api/version";
+      in
+      "curl -sf --retry 5 --retry-connrefused --retry-delay 2 ${url} >/dev/null || { echo no answer: ${url}; false; }";
   };
 }
