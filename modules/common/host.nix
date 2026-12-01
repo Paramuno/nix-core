@@ -33,6 +33,7 @@ in
       default = "/home/${config.myModules.host.user}/.config/nix-core";
       description = "Local checkout of nix-core: nvim and ags configs are live symlinks into it.";
     };
+    editsCore = lib.mkEnableOption "`nsc` here: core is edited and pushed from this repo's hosts";
     adminKeys = mkOption {
       type = types.listOf types.str;
       default = [ ];

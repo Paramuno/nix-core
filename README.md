@@ -22,10 +22,11 @@ outputs = inputs: inputs.core.lib.mkFlake {
 
 - nvim and ags configs are live symlinks into `myModules.host.corePath`
   (default `~/.config/nix-core`): keep a checkout there on every host.
-- Test a core change before pushing it, from a consumer checkout:
-  `sudo nixos-rebuild switch --flake .#<host> --override-input core ~/.config/nix-core`
-- Updating: `nix flake update core`, read `git diff flake.lock` and the core commits, then
-  `nvd diff /run/current-system result` per host before switching.
+- Test a core change before pushing it, from a consumer checkout: `nstest` (or
+  `sudo nixos-rebuild switch --flake .#<host> --override-input core ~/.config/nix-core`), then `nsc`.
+- How consumers follow core: the personal repo tracks `main` (its weekly lock PR picks it up);
+  the lab repo pins a tag. Release one for the lab: `git tag vYYYY.MM.N && git push --tags`.
+- Deploy: `nsd <hosts|@tag>` from the consumer checkout (skips hosts that are off).
 
 `hosts/test` is evaluation-only (`nix flake check`). Keep this repo free of personal data:
 `static/scripts/privacy-check.sh` runs in the pre-commit hook and in `checks`.

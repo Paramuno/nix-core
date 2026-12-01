@@ -19,6 +19,7 @@ in
       }, # lib/keys.nix: `admins` log in as the primary user and root, `userOnly` as the primary user only
       packages ? _: { }, # { pkgs, inputs } -> local packages, added to pkgs.<name>
       hyprlandCheckHost ? null, # host whose Hyprland config `nix flake check` parses
+      editsCore ? false, # this repo's hosts get `nsc` (commit + push core); elsewhere core is pull-only
       extraOutputs ? _: { }, # { pkgs, lib, inputs, nixosConfigurations } -> outputs, merged recursively
       system ? "x86_64-linux",
     }:
@@ -94,7 +95,7 @@ in
       facts = host: {
         myModules.host = {
           inherit (host) name user;
-          inherit tailnet;
+          inherit tailnet editsCore;
           adminKeys = keys.admins;
           userKeys = keys.userOnly or [ ];
         };
@@ -251,6 +252,14 @@ in
 
         # nixosConfigurations.<host> for every hosts/<host>/<host>-meta.nix
         inherit nixosConfigurations;
+
+        # What `nsd` resolves names/@tags against and SSH-checks before calling colmena; meta only,
+        # so it's cheap to evaluate. Frozen hosts are left out, as in colmenaHive.
+        deployTargets = lib.mapAttrs (_: host: {
+          inherit (host.deployment) targetHost;
+          targetUser = host.deployment.targetUser or "root";
+          tags = host.deployment.tags or [ ];
+        }) (lib.filterAttrs (_: host: !(host.frozen or false)) hosts);
 
         # `colmena apply --on @tag`; same module list as nixosConfigurations.
         # Hosts with `frozen = true` in their meta are left out, so no apply can touch them.

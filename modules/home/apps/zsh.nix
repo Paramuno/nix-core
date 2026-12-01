@@ -57,70 +57,49 @@ in
         # Reclaim these fasd bindings, this removes the Alt-l closing shell bug
         bindkey -r '^[l' '^[j' '^[k' '^[h'
       ''
-      + lib.optionalString (config.home.username == user) ''
+      # nsc [msg]: commit everything in nix-core and push it to main, prompting for the message if
+      # not given. Only in repos with mkFlake's editsCore (personal); lab hosts keep core pull-only.
+      + lib.optionalString (config.home.username == user && config.myModules.host.editsCore) ''
 
-        # nsc [msg]: commit everything in nix-core and publish it, prompting for the message if not given.
-        # Straight to main where this host may (your account, dell); otherwise (lab deploy key) as a lab/
-        # branch, printing the PR link.
         nsc() {
-          local c=${corePath} cur b msg="$*"
+          local c=${corePath} msg="$*"
           [ -n "$(git -C $c status --porcelain)" ] || { echo "nix-core: nothing to commit"; return 1; }
+          [ "$(git -C $c branch --show-current)" = main ] || { echo "nix-core: not on main, sort it out by hand"; return 1; }
           [ -n "$msg" ] || read -r "msg?nix-core commit: "
           [ -n "$msg" ] || { echo "nix-core: empty message, nothing committed"; return 1; }
           git -C $c add -A && git -C $c commit -qm "$msg" || return
-          cur=$(git -C $c branch --show-current)
-          if [ "$cur" != main ]; then
-            git -C $c push -q origin "$cur" && echo "nix-core: updated $cur (its PR picks it up)"
-          elif ! git -C $c pull -q --rebase origin main; then
-            echo "nix-core: rebase onto origin/main failed, resolve it by hand"; return 1
-          elif git -C $c push -q origin main 2>/dev/null; then
-            echo "nix-core: pushed to main"
-          else
-            b=lab/$(hostname)-$(date +%m%d-%H%M)
-            git -C $c switch -qc "$b" && git -C $c branch -qf main origin/main && git -C $c push -qu origin "$b" &&
-              echo "nix-core: open, wait for green, squash-merge: https://github.com/Paramuno/nix-core/compare/main...$b?expand=1"
-          fi
+          git -C $c pull -q --rebase origin main || { echo "nix-core: rebase onto origin/main failed, resolve it by hand"; return 1; }
+          git -C $c push -q origin main && echo "nix-core: pushed to main" ||
+            echo "nix-core: committed here, push failed (undo: git -C $c reset HEAD~1)"
         }
+      ''
+      + lib.optionalString (config.home.username == user) ''
 
-        # ncs: back to main once a lab/ branch's PR is merged (GitHub deletes merged branches), then pull.
-        # Fails while the PR is still open, which stops nsu.
-        ncs() {
-          local c=${corePath} cur
-          git -C $c fetch -q --prune origin || return
-          cur=$(git -C $c branch --show-current)
-          if [ "$cur" != main ]; then
-            if git -C $c rev-parse -q --verify "origin/$cur" >/dev/null; then
-              echo "nix-core: $cur not merged yet (merge its PR, then rerun)"; return 1
-            fi
-            [ -z "$(git -C $c status --porcelain)" ] || { echo "nix-core: uncommitted changes on $cur"; return 1; }
-            git -C $c switch -q main && git -C $c branch -qD "$cur"
-          fi
-          git -C $c merge -q --ff-only origin/main 2>/dev/null || echo "nix-core: local main differs from origin, not pulled"
-        }
-
-        # nsu: ncs, pull the host repo, lock to core's latest commit, rebuild, then commit and push only
-        # flake.lock, titled with the newest core commit's subject (body: every core commit it pulls in).
-        nsu() {
-          local f=${flakePath} c=${corePath} old new
-          ncs || return
-          git -C $f restore --staged --worktree flake.lock # left by an interrupted nsu; redone below
-          git -C $f pull -q --ff-only || { echo "$f: can't fast-forward, sync it by hand"; return 1; }
-          old=$(git -C $f show HEAD:flake.lock | jq -r .nodes.core.locked.rev)
-          (cd $f && nix flake update core && ${tree} && git add -A &&
-            nixos-rebuild switch --sudo --flake .#${name}) || return
-          nix-smoke || { echo "lock not pushed. Undo: sudo nixos-rebuild switch --rollback"; return 1; }
-          new=$(jq -r .nodes.core.locked.rev $f/flake.lock)
-          [ "$old" = "$new" ] && { echo "core unchanged"; return; }
-          git -C $f commit -q -m "core: $(git -C $c log -1 --format=%s $new)" \
-            -m "$(git -C $c log --format='core %h %s' $old..$new 2>/dev/null || echo "core $new")" -- flake.lock &&
-            { git -C $f push -q && echo "lock bump pushed" || echo "lock bump committed, push failed"; }
-        }
-
-        # nsd <colmena --on targets>: smoke-test this host, build every target here before touching
-        # any, apply, then smoke-test them. Undo one: colmena exec --on <h> -- nixos-rebuild switch --rollback
+        # nsd <hosts>: deploy from this host. Pulls this repo and the core checkout, smoke-tests here,
+        # builds every reachable target here before touching any, applies, smoke-tests them.
+        # <hosts>: names and @tags, comma-separated (nsd nixlab,imac · nsd @workstation). Hosts that
+        # don't answer SSH (off, e.g. cc2 while nixlab runs) are skipped and listed.
+        # Undo one: colmena exec --on <h> -- nixos-rebuild switch --rollback
         nsd() {
-          local on=''${1:?usage: nsd dell,imac | @tag}
-          nix-smoke && (cd ${flakePath} && colmena build --on "$on" &&
+          local f=${flakePath} sel=''${1:?usage: nsd nixlab,imac | @tag} h u t
+          local -a up down
+          git -C $f pull -q --ff-only || { echo "$f: can't fast-forward, sync it by hand"; return 1; }
+          git -C ${corePath} pull -q --ff-only 2>/dev/null || echo "nix-core checkout not pulled (local changes?)"
+          while read -r h u t; do
+            if [ "$h" = "$(hostname)" ] ||
+              ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$u@$t" true 2>/dev/null; then
+              up+=("$h")
+            else
+              down+=("$h")
+            fi
+          done < <(nix eval --json "$f#deployTargets" | jq -r --arg s "$sel" '
+            to_entries[] | select(.key as $k | .value.tags as $tags | any($s | split(",")[];
+              if startswith("@") then (.[1:] as $t | $tags | index($t)) != null else . == $k end))
+            | "\(.key) \(.value.targetUser) \(.value.targetHost)"')
+          (( ''${#down} )) && echo "skipped, no answer: ''${down[*]}"
+          (( ''${#up} )) || { echo "nsd: nothing reachable matches $sel"; return 1; }
+          local on=''${(j:,:)up}
+          nix-smoke && (cd $f && colmena build --on "$on" &&
             colmena apply --on "$on" && colmena exec --on "$on" -- nix-smoke)
         }
       '';
@@ -129,11 +108,11 @@ in
         nd = "zellij delete-session '${name}' --force";
       }
       # Rebuild this host (regenerates docs/TREE.md, stages everything). --sudo: evaluate and build as you
-      # (one fetch cache, yours), sudo only to activate.
-      # nstest: same, but against the local nix-core checkout instead of the locked core (test before pushing).
+      # (one fetch cache, yours), sudo only to activate; sudo -v asks up front (5 min cache).
+      # nstest: same, but against the local nix-core checkout instead of the locked core (test before nsc).
       // lib.optionalAttrs (config.home.username == user) {
-        ns = "cd ${flakePath} && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
-        nstest = "cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
+        ns = "sudo -v && cd ${flakePath} && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
+        nstest = "sudo -v && cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
       }
       # VeraCrypt vault (pass → sudo rule in modules/nixos/features/veracrypt.nix; argv must match it)
       // lib.optionalAttrs (osConfig.myModules.system.veracrypt.enable or false) {

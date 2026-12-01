@@ -1,5 +1,5 @@
 # `nix-smoke`: post-switch health check of the running generation. Modules add their own
-# checks; nsu runs it before pushing a lock, nsd before and after a colmena rollout.
+# checks; nsd runs it before and after a colmena rollout.
 # In a check, `empty <cmd>` passes only if <cmd> succeeds and prints nothing.
 {
   config,
