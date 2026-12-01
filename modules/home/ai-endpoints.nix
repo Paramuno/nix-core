@@ -6,6 +6,7 @@
   config,
   lib,
   osConfig,
+  pkgs,
   ...
 }:
 let
@@ -47,7 +48,12 @@ let
       };
       localPort = mkOption {
         type = types.port;
-        description = "Local end of the tunnel to the server's 127.0.0.1:8000.";
+        description = "Local end of the tunnel to the server's edge0 port.";
+      };
+      remotePort = mkOption {
+        type = types.port;
+        default = 8000;
+        description = "The server's myModules.system.edge0.port.";
       };
     };
   };
@@ -90,6 +96,7 @@ in
       default = { };
       description = "Hosts that can run edge0 (attr name = host name), reachable from this repo's machines.";
     };
+    edge0Tunnels = lib.mkEnableOption "always-on edge0 tunnels (user services edge0-tunnel-<name>; need a key usable without a prompt)";
   };
 
   config = {
@@ -124,12 +131,27 @@ in
         {
           HostName = s.sshHost;
           Port = s.sshPort;
-          LocalForward = "${toString s.localPort} localhost:8000";
+          LocalForward = "${toString s.localPort} localhost:${toString s.remotePort}";
           ExitOnForwardFailure = "yes"; # fail loudly if the local port is taken
           ControlMaster = "no"; # own process, so pkill closes it
         }
         // lib.optionalAttrs (s.sshUser != null) { User = s.sshUser; }
       )
     ) remote;
+
+    systemd.user.services = lib.mkIf config.myModules.ai.edge0Tunnels (
+      lib.mapAttrs' (
+        name: _:
+        lib.nameValuePair "edge0-tunnel-${name}" {
+          Unit.Description = "ssh tunnel to edge0 on ${name}";
+          Service = {
+            ExecStart = "${pkgs.openssh}/bin/ssh -N -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 edge0-${name}";
+            Restart = "always";
+            RestartSec = 30;
+          };
+          Install.WantedBy = [ "default.target" ];
+        }
+      ) remote
+    );
   };
 }

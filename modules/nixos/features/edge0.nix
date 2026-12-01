@@ -12,11 +12,16 @@ let
   cfg = config.myModules.system.edge0;
   inherit (config.myModules.host) user;
   home = config.users.users.${user}.home;
-  port = 8000;
+  inherit (cfg) port;
 in
 {
   options.myModules.system.edge0 = {
-    enable = lib.mkEnableOption "Edge0-145B server (127.0.0.1:8000)";
+    enable = lib.mkEnableOption "Edge0-145B server (127.0.0.1:<port>)";
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 8000;
+      description = "Loopback port; consumers set the matching edge0Servers.<host>.remotePort.";
+    };
     vramReserveMib = lib.mkOption {
       type = lib.types.int;
       default = 3000;
