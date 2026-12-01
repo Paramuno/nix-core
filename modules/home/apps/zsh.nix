@@ -75,20 +75,23 @@ in
       ''
       + lib.optionalString (config.home.username == user) ''
 
-        # nsd <hosts>: deploy from this host. Pulls this repo and the core checkout, smoke-tests here,
-        # builds every reachable target here before touching any, applies, smoke-tests them.
-        # <hosts>: names and @tags, comma-separated (nsd nixlab,imac · nsd @workstation). Hosts that
-        # don't answer SSH (off, e.g. cc2 while nixlab runs) are skipped and listed.
+        # nsd <hosts> [reboot]: deploy from this host. Pulls this repo and the core checkout, finds which
+        # targets answer SSH (off, e.g. cc2 while nixlab runs: skipped and listed), smoke-tests here,
+        # builds every target here before touching any, applies (this host via apply-local, colmena
+        # apply only uses SSH), smoke-tests them. <hosts>: names and @tags, comma-separated.
+        # reboot: for driver/kernel bumps; new generation as boot default, remotes reboot and are waited for.
         # Undo one: colmena exec --on <h> -- nixos-rebuild switch --rollback
         nsd() {
-          local f=${flakePath} sel=''${1:?usage: nsd nixlab,imac | @tag} h u t
-          local -a up down
+          local f=${flakePath} sel=''${1:?usage: nsd <hosts|@tag> [reboot]} mode=''${2:-} me=$(hostname) h u t
+          local -a up down remote
+          [[ -z $mode || $mode == reboot ]] || { echo "usage: nsd <hosts|@tag> [reboot]"; return 1; }
           git -C $f pull -q --ff-only || { echo "$f: can't fast-forward, sync it by hand"; return 1; }
           git -C ${corePath} pull -q --ff-only 2>/dev/null || echo "nix-core checkout not pulled (local changes?)"
           while read -r h u t; do
-            if [ "$h" = "$(hostname)" ] ||
-              ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$u@$t" true 2>/dev/null; then
+            if [ "$h" = "$me" ]; then
               up+=("$h")
+            elif timeout 15 ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$u@$t" true 2>/dev/null; then
+              up+=("$h") remote+=("$h")
             else
               down+=("$h")
             fi
@@ -96,11 +99,19 @@ in
             to_entries[] | select(.key as $k | .value.tags as $tags | any($s | split(",")[];
               if startswith("@") then (.[1:] as $t | $tags | index($t)) != null else . == $k end))
             | "\(.key) \(.value.targetUser) \(.value.targetHost)"')
-          (( ''${#down} )) && echo "skipped, no answer: ''${down[*]}"
+          (( ''${#down} )) && echo "skipped, no SSH answer (off, or Tailscale SSH wants a browser check): ''${down[*]}"
           (( ''${#up} )) || { echo "nsd: nothing reachable matches $sel"; return 1; }
-          local on=''${(j:,:)up}
-          nix-smoke && (cd $f && colmena build --on "$on" &&
-            colmena apply --on "$on" && colmena exec --on "$on" -- nix-smoke)
+          nix-smoke || return
+          (
+            cd $f || exit
+            colmena build --on "''${(j:,:)up}" || exit
+            if (( ''${#remote} )); then colmena apply ''${mode:+--reboot} --on "''${(j:,:)remote}" || exit; fi
+            if (( ''${up[(Ie)$me]} )); then colmena apply-local --sudo ''${mode:+boot} || exit; fi
+            if (( ''${#remote} )); then colmena exec --on "''${(j:,:)remote}" -- nix-smoke || exit; fi
+            if (( ''${up[(Ie)$me]} )); then
+              if [ -n "$mode" ]; then echo "$me: new generation is the boot default; reboot here, then nix-smoke"; else nix-smoke; fi
+            fi
+          )
         }
       '';
 
