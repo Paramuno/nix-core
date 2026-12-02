@@ -17,6 +17,7 @@
       let
         url = "http://${config.services.ollama.host}:${toString config.services.ollama.port}/api/version";
       in
-      "curl -sf --retry 5 --retry-connrefused --retry-delay 2 ${url} >/dev/null || { echo no answer: ${url}; false; }";
+      # edge0 stops ollama on purpose while it runs (features/edge0.nix)
+      "systemctl -q is-active edge0 && exit 0; curl -sf --retry 5 --retry-connrefused --retry-delay 2 ${url} >/dev/null || { echo no answer: ${url}; false; }";
   };
 }
