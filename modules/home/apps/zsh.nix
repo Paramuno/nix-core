@@ -90,7 +90,7 @@ in
           while read -r h u t; do
             if [ "$h" = "$me" ]; then
               up+=("$h")
-            elif timeout 15 ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$u@$t" true 2>/dev/null; then
+            elif timeout 15 ssh -n -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$u@$t" true 2>/dev/null; then
               up+=("$h") remote+=("$h")
             else
               down+=("$h")
