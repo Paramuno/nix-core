@@ -49,7 +49,7 @@ in
           start)
             systemctl start edge0 || exit 1
             echo "loading (1-2 min)..."
-            until ${pkgs.curl}/bin/curl -so /dev/null localhost:${toString port}; do
+            until ${pkgs.curl}/bin/curl -sfo /dev/null localhost:${toString port}/v1/models; do # -f: another service on the port must not count
               systemctl -q is-active edge0 || { echo "edge0 failed; admin: journalctl -u edge0"; exit 1; }
               sleep 3
             done
