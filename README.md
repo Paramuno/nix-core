@@ -24,9 +24,17 @@ outputs = inputs: inputs.core.lib.mkFlake {
   (default `~/.config/nix-core`): keep a checkout there on every host.
 - Test a core change before pushing it, from a consumer checkout: `nstest` (or
   `sudo nixos-rebuild switch --flake .#<host> --override-input core ~/.config/nix-core`), then `nsc`.
+  `nsc` (commit + push to `main`) only exists in repos whose `mkFlake` sets `editsCore = true`;
+  elsewhere the core checkout is pull-only.
 - How consumers follow core: the personal repo tracks `main` (its weekly lock PR picks it up);
   the lab repo pins a tag. Release one for the lab: `git tag vYYYY.MM.N && git push --tags`.
-- Deploy: `nsd <hosts|@tag>` from the consumer checkout (skips hosts that are off).
+- Deploy: `nsd <hosts|@tag>` from the consumer checkout. It skips hosts that don't answer SSH,
+  deploys the host it runs on with `colmena apply-local` (plain `colmena apply` only uses SSH),
+  and runs `nix-smoke` before and after. `nsd <hosts> reboot` for a new driver or kernel.
+- `nix-smoke` checks the running generation: failed or restarting units, sshd, tailscale, plus
+  whatever enabled modules add (nvidia, ollama, ...). A module adds one with
+  `myModules.system.smoke.checks.<name> = "<bash>";` (exit 0 = ok; `empty <cmd>` passes only if
+  `<cmd>` prints nothing). Hosts list: `nix eval .#deployTargets` (frozen hosts are left out).
 
 `hosts/test` is evaluation-only (`nix flake check`). Keep this repo free of personal data:
 `static/scripts/privacy-check.sh` runs in the pre-commit hook and in `checks`.
