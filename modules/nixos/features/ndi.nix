@@ -9,6 +9,19 @@
   options.myModules.system.ndi.enable = lib.mkEnableOption "NDI (OBS + DistroAV)";
 
   config = lib.mkIf config.myModules.system.ndi.enable {
+    # NDI re-published the SDK under the same unversioned URL; nixpkgs' hash is stale.
+    # Drop once nixpkgs has it: nix eval nixpkgs#ndi.src.outputHash (ndi-6 is an alias of ndi)
+    nixpkgs.overlays = [
+      (_: prev: {
+        ndi = prev.ndi.overrideAttrs (old: {
+          src = prev.fetchurl {
+            inherit (old.src) urls;
+            hash = "sha256-GwZsygdtPotJpfHcf793BllnJWgH48teo4fFdBdurOY=";
+          };
+        });
+      })
+    ];
+
     services.avahi = {
       enable = true;
       nssmdns4 = true; # resolve .local
