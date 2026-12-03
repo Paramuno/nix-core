@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Use cc2's Edge0 from any LAN computer with pi (Linux, macOS, WSL/Git Bash). See ccnix's docs/EDGE0.md.
-#   edge0-connect.sh up       install pi if missing, tunnel localhost:18000 → cc2:8000,
-#                             start edge0 if idle, add the pi provider
-#   edge0-connect.sh down     close the tunnel (edge0 keeps running for others)
-#   edge0-connect.sh status
-# Env overrides: EDGE0_HOST (cc2.local) EDGE0_USER (alle) EDGE0_PORT (18000) EDGE0_REMOTE_PORT (8000) PI_VERSION (1.6.0)
-#   cc1: EDGE0_HOST=cc1.local EDGE0_PORT=18001 EDGE0_REMOTE_PORT=8010
+# Use the lab's Edge0 (cc1 or cc2) from any LAN computer with pi (Linux, macOS, WSL/Git Bash). See ccnix's docs/EDGE0.md.
+#   edge0-connect.sh up [cc1|cc2]      install pi if missing, tunnel to that server (default cc2),
+#                                      start edge0 if idle, add its pi provider
+#   edge0-connect.sh down [cc1|cc2]    close the tunnel (edge0 keeps running for others)
+#   edge0-connect.sh status [cc1|cc2]
+# Env overrides: EDGE0_HOST (<server>.local; an IP if .local doesn't resolve) EDGE0_USER (alle) PI_VERSION (1.6.0)
 # Needs Node.js >= 22.19 (pi's requirement); pi goes to ~/.local via npm, no sudo.
 set -euo pipefail
 
-host=${EDGE0_HOST:-cc2.local}
+name=${2:-cc2}
+case $name in # ports match myModules.ai.edge0Servers in ccnix's base/site.nix
+cc1) port=18001 rport=8010 ;; # cc1's JupyterHub holds 8000-8001
+cc2) port=18000 rport=8000 ;;
+*) echo "unknown server '$name': cc1 or cc2" >&2; exit 2 ;;
+esac
+host=${EDGE0_HOST:-$name.local}
 user=${EDGE0_USER:-alle}
-port=${EDGE0_PORT:-18000}
-rport=${EDGE0_REMOTE_PORT:-8000}
-name=${host%%.*}
 dest="$user@$host"
 sock="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/edge0-tunnel-$port.sock"
 url="http://localhost:$port/v1"
@@ -84,14 +86,14 @@ up)
   fi
   add_provider
   if answering; then echo "ready: pi → /model → Edge0 145B ($name)"; else
-    echo "edge0 not answering: $0 status; on $host: edge0 status" >&2
+    echo "edge0 not answering: $0 status $name; on $host: edge0 status" >&2
     exit 1
   fi
   ;;
 down)
   if tunnel_up; then
     ssh -S "$sock" -O exit "$dest" 2>/dev/null
-    echo "tunnel closed (edge0 still runs on $host; '$0 stop-server' only if nobody needs it)"
+    echo "tunnel closed (edge0 still runs on $host; '$0 stop-server $name' only if nobody needs it)"
   else
     echo "no tunnel"
   fi
@@ -105,7 +107,7 @@ status)
   answering && echo "edge0: answering" || echo "edge0: not reachable"
   ;;
 *)
-  echo "usage: $0 [up|down|status|stop-server]" >&2
+  echo "usage: $0 [up|down|status|stop-server] [cc1|cc2]" >&2
   exit 2
   ;;
 esac
