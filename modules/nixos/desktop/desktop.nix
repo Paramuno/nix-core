@@ -51,6 +51,8 @@ in
         };
         programs.dconf.enable = true; # the GTK portal cannot start without it
         security.pam.services.hyprlock = { }; # else hyprlock falls back to /etc/pam.d/su
+        # One Secret Service per host: KWallet comes with Plasma, else gnome-keyring (PAM-unlocked at login)
+        services.gnome.gnome-keyring.enable = lib.mkDefault (!cfg.plasma.enable);
 
         xdg.portal = {
           enable = true;

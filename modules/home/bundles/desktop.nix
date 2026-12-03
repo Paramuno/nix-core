@@ -73,8 +73,18 @@
       "gemini-rofi".source = ../../../static/gemini-rofi;
     };
 
+    # Was supplied by Plasma; Hyprland-only hosts fell back to Hyprland's built-in cursor
+    home.pointerCursor = {
+      package = pkgs.kdePackages.breeze;
+      name = "breeze_cursors";
+      size = 24;
+    };
+
     dconf.settings = {
-      "org/gnome/desktop/interface".color-scheme = "prefer-dark";
+      "org/gnome/desktop/interface" = {
+        color-scheme = "prefer-dark";
+        cursor-theme = "breeze_cursors"; # GTK apps on Wayland read this, not XCURSOR_THEME
+      };
     };
   };
 }
