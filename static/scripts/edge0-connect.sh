@@ -4,13 +4,16 @@
 #                             start edge0 if idle, add the pi provider
 #   edge0-connect.sh down     close the tunnel (edge0 keeps running for others)
 #   edge0-connect.sh status
-# Env overrides: EDGE0_HOST (cc2.local) EDGE0_USER (alle) EDGE0_PORT (18000) PI_VERSION (1.6.0)
+# Env overrides: EDGE0_HOST (cc2.local) EDGE0_USER (alle) EDGE0_PORT (18000) EDGE0_REMOTE_PORT (8000) PI_VERSION (1.6.0)
+#   cc1: EDGE0_HOST=cc1.local EDGE0_PORT=18001 EDGE0_REMOTE_PORT=8010
 # Needs Node.js >= 22.19 (pi's requirement); pi goes to ~/.local via npm, no sudo.
 set -euo pipefail
 
 host=${EDGE0_HOST:-cc2.local}
 user=${EDGE0_USER:-alle}
 port=${EDGE0_PORT:-18000}
+rport=${EDGE0_REMOTE_PORT:-8000}
+name=${host%%.*}
 dest="$user@$host"
 sock="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/edge0-tunnel-$port.sock"
 url="http://localhost:$port/v1"
@@ -39,7 +42,7 @@ ensure_pi() {
 }
 
 add_provider() {
-  # ccnix/hm hosts: Home Manager owns the file and already has the edge0-cc2 endpoint
+  # ccnix/hm hosts: Home Manager owns the file and already has the edge0-<host> endpoints
   if [ -L "$models" ] && [[ $(readlink "$models") == /nix/store/* ]]; then
     echo "pi: $models is managed by Nix; nothing to add"
     return
@@ -49,21 +52,21 @@ add_provider() {
     return 1
   }
   mkdir -p "$(dirname "$models")"
-  MODELS="$models" URL="$url" node -e '
+  MODELS="$models" URL="$url" NAME="$name" node -e '
     const fs = require("fs"), f = process.env.MODELS;
     const old = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
     const j = old ? JSON.parse(old) : {};
     j.providers = j.providers || {};
-    j.providers["edge0-cc2"] = {
+    j.providers["edge0-" + process.env.NAME] = {
       baseUrl: process.env.URL, api: "openai-completions", apiKey: "none",
-      models: [{ id: "edge0_145b", name: "Edge0 145B (cc2)", contextWindow: 131072,
+      models: [{ id: "edge0_145b", name: `Edge0 145B (${process.env.NAME})`, contextWindow: 131072,
                  supportsTools: true, supportsImages: false }],
     };
     const out = JSON.stringify(j, null, 2) + "\n";
-    if (out === old) { console.log("pi: edge0-cc2 provider already present"); process.exit(0); }
+    if (out === old) { console.log(`pi: edge0-${process.env.NAME} provider already present`); process.exit(0); }
     if (old) fs.copyFileSync(f, f + ".bak");
     fs.writeFileSync(f, out);
-    console.log("pi: added edge0-cc2 to " + f + (old ? " (backup: models.json.bak)" : ""));
+    console.log(`pi: added edge0-${process.env.NAME} to ` + f + (old ? " (backup: models.json.bak)" : ""));
   '
 }
 
@@ -71,16 +74,16 @@ case "${1:-up}" in
 up)
   ensure_pi
   if ! tunnel_up; then
-    echo "tunnel: localhost:$port → $host:8000 (password of $user)"
+    echo "tunnel: localhost:$port → $host:$rport (password of $user)"
     ssh -fNM -S "$sock" -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
-      -L "$port:localhost:8000" "$dest"
+      -L "$port:localhost:$rport" "$dest"
   fi
   if ! answering; then
     echo "edge0 not running on $host; starting it (1-2 min)"
     ssh -S "$sock" "$dest" edge0 start # reuses the tunnel's login
   fi
   add_provider
-  if answering; then echo "ready: pi → /model → Edge0 145B (cc2)"; else
+  if answering; then echo "ready: pi → /model → Edge0 145B ($name)"; else
     echo "edge0 not answering: $0 status; on $host: edge0 status" >&2
     exit 1
   fi
