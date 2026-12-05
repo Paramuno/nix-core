@@ -26,8 +26,8 @@ outputs = inputs: inputs.core.lib.mkFlake {
   `sudo nixos-rebuild switch --flake .#<host> --override-input core ~/.config/nix-core`), then `nsc`.
   `nsc` (commit + push to `main`) only exists in repos whose `mkFlake` sets `editsCore = true`;
   elsewhere the core checkout is pull-only.
-- How consumers follow core: the personal repo tracks `main` (its weekly lock PR picks it up);
-  the lab repo pins a tag. Release one for the lab: `git tag vYYYY.MM.N && git push --tags`.
+- How consumers follow core: both track `main`; `flake.lock` is the pin. Ship to the lab with
+  `nix flake update core` in ccnix (or merge its weekly lock PR), then `nsdlab`.
 - Deploy: `nsd <hosts|@tag>` from the consumer checkout. It skips hosts that don't answer SSH,
   deploys the host it runs on with `colmena apply-local` (plain `colmena apply` only uses SSH),
   and runs `nix-smoke` before and after. `nsd <hosts> reboot` for a new driver or kernel.
