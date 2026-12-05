@@ -129,7 +129,6 @@
             copy-as-markdown
             ublock-origin
             videospeed
-            aw-watcher-web
           ]
           ++ [
             (buildFirefoxXpiAddon {
