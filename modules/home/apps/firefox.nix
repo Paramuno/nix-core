@@ -24,7 +24,8 @@
         isDefault = true;
         settings = {
           "extensions.autoDisableScopes" = 0;
-          "browser.startup.homepage" = "about:newtab";
+          "browser.startup.page" = 3; # open previous windows and tabs (lab: student-env wipes sessions)
+          "browser.startup.homepage" = "about:home"; # Firefox Home for new windows and tabs
           "browser.tabs.warnOnClose" = false;
           "widget.use-xdg-desktop-portal.file-picker" = 1; # yazi portal picker
           "toolkit.legacyUserProfileCustomizations.stylesheets" = true; # enable custom stylesheets
@@ -41,6 +42,8 @@
           "extensions.update.enabled" = false; # nix pins addon versions
           "extensions.webextensions.keepStorageOnUninstall" = true;
           "extensions.webextensions.keepUuidOnUninstall" = true;
+          "browser.newtabpage.activity-stream.logowordmark.alwaysVisible" = false; # no Firefox logo
+          "browser.newtabpage.activity-stream.topSitesRows" = 2;
         };
         bookmarks = {
           force = true;
@@ -71,6 +74,8 @@
           force = true;
           default = "google";
           engines = {
+            bing.metaData.hidden = true;
+            perplexity.metaData.hidden = true;
             "Gemini" = {
               urls = [
                 {
