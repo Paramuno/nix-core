@@ -24,6 +24,7 @@ outputs = inputs: inputs.core.lib.mkFlake {
   (default `~/.config/nix-core`): keep a checkout there on every host.
 - Test a core change before pushing it, from a consumer checkout: `nstest` (or
   `sudo nixos-rebuild switch --flake .#<host> --override-input core ~/.config/nix-core`), then `nsc`.
+  Then `nsd bump <hosts>`: locks the consumer to core `main`, deploys, pushes the lock if it worked.
   `nsc` (commit + push to `main`) only exists in repos whose `mkFlake` sets `editsCore = true`;
   elsewhere the core checkout is pull-only.
 - How consumers follow core: both track `main`; `flake.lock` is the pin. Ship to the lab with

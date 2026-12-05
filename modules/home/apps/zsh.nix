@@ -75,18 +75,31 @@ in
       ''
       + lib.optionalString (config.home.username == user) ''
 
-        # nsd <hosts> [reboot]: deploy from this host. Pulls this repo and the core checkout, finds which
+        # nsd [bump] <hosts> [reboot]: deploy from this host. Pulls this repo and the core checkout, finds which
         # targets answer SSH (off, e.g. cc2 while nixlab runs: skipped and listed), smoke-tests here,
         # builds every target here before touching any, applies (this host via apply-local, colmena
         # apply only uses SSH), smoke-tests them. <hosts>: names and @tags, comma-separated.
         # reboot: for driver/kernel bumps; new generation as boot default, remotes reboot and are waited for.
+        # bump (editsCore hosts, after nsc): lock this repo to core main first; the lock commit is pushed
+        # only once the deploy succeeds.
         # Undo one: colmena exec --on <h> -- nixos-rebuild switch --rollback
         nsd() {
-          local f=${flakePath} sel=''${1:?usage: nsd <hosts|@tag> [reboot]} mode=''${2:-} me=$(hostname) h u t
+          local f=${flakePath} bump= bumped=
+          [ "$1" = bump ] && { bump=1; shift; }
+          local sel=''${1:?usage: nsd [bump] <hosts|@tag> [reboot]} mode=''${2:-} me=$(hostname) h u t
           local -a up down remote
-          [[ -z $mode || $mode == reboot ]] || { echo "usage: nsd <hosts|@tag> [reboot]"; return 1; }
+          [[ -z $mode || $mode == reboot ]] || { echo "usage: nsd [bump] <hosts|@tag> [reboot]"; return 1; }
           git -C $f pull -q --ff-only || { echo "$f: can't fast-forward, sync it by hand"; return 1; }
           git -C ${corePath} pull -q --ff-only 2>/dev/null || echo "nix-core checkout not pulled (local changes?)"
+          if [ -n "$bump" ]; then
+            ${lib.boolToString config.myModules.host.editsCore} || { echo "nsd: core is pull-only here, bump from a personal host"; return 1; }
+            nix flake update core --flake $f || return
+            if git -C $f diff --quiet flake.lock; then
+              echo "core unchanged"
+            else
+              git -C $f commit -qm "core: bump" flake.lock && bumped=1 || return
+            fi
+          fi
           while read -r h u t; do
             if [ "$h" = "$me" ]; then
               up+=("$h")
@@ -111,7 +124,10 @@ in
             if (( ''${up[(Ie)$me]} )); then
               if [ -n "$mode" ]; then echo "$me: new generation is the boot default; reboot here, then nix-smoke"; else nix-smoke; fi
             fi
-          )
+          ) || return
+          if [ -n "$bumped" ]; then
+            git -C $f push -q || echo "$f: core bump deployed and committed, push failed: git -C $f push"
+          fi
         }
       '';
 
