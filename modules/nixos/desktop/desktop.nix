@@ -55,6 +55,8 @@ in
           enable = true;
           compositor = "weston";
         };
+        # The greeter's CursorTheme: KWin brought its own, Weston shows none if it is missing
+        environment.systemPackages = [ pkgs.kdePackages.breeze ];
         programs.dconf.enable = true; # the GTK portal cannot start without it
         security.pam.services.hyprlock = { }; # else hyprlock falls back to /etc/pam.d/su
         # One Secret Service per host: KWallet comes with Plasma, else gnome-keyring (PAM-unlocked at login)
