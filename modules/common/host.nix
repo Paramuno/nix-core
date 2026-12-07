@@ -25,8 +25,7 @@ in
     };
     flakePath = mkOption {
       type = types.str;
-      default = "/home/${config.myModules.host.user}/.config/home-manager";
-      description = "Local checkout of this host's repo (`ns`).";
+      description = "Local checkout of this host's repo (mkFlake's flakeDir): ns, nsd, lh.";
     };
     corePath = mkOption {
       type = types.str;

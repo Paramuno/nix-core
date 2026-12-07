@@ -20,6 +20,7 @@ in
       packages ? _: { }, # { pkgs, inputs } -> local packages, added to pkgs.<name>
       hyprlandCheckHost ? null, # host whose Hyprland config `nix flake check` parses
       editsCore ? false, # this repo's hosts get `nsc` (commit + push core); elsewhere core is pull-only
+      flakeDir ? ".config/home-manager", # this repo's checkout, relative to the primary user's home
       extraOutputs ? _: { }, # { pkgs, lib, inputs, nixosConfigurations } -> outputs, merged recursively
       system ? "x86_64-linux",
     }:
@@ -96,6 +97,7 @@ in
         myModules.host = {
           inherit (host) name user;
           inherit tailnet editsCore;
+          flakePath = "/home/${host.user}/${flakeDir}";
           adminKeys = keys.admins;
           userKeys = keys.userOnly or [ ];
         };

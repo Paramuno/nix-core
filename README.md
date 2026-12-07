@@ -14,6 +14,7 @@ outputs = inputs: inputs.core.lib.mkFlake {
   keys = import ./lib/keys.nix;   # admins: authorized_keys of the primary user and root
   packages = import ./pkgs;       # optional: { pkgs, inputs } -> packages
   hyprlandCheckHost = "<host>";   # optional
+  flakeDir = ".config/<repo>";    # optional: checkout under ~ (default .config/home-manager)
 };
 ```
 

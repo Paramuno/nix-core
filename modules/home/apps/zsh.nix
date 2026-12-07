@@ -140,6 +140,10 @@ in
       // lib.optionalAttrs (config.home.username == user) {
         ns = "sudo -v && cd ${flakePath} && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
         nstest = "sudo -v && cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
+        lh = "lazygit -p ${flakePath}";
+        ca = "cd ${flakePath} && colmena apply";
+        co = "cd ${flakePath} && colmena apply --on";
+        rn = "cd ${flakePath} && nix run nixpkgs#repomix"; # repo context for LLMs
       }
       # VeraCrypt vault (pass → sudo rule in modules/nixos/features/veracrypt.nix; argv must match it)
       // lib.optionalAttrs (osConfig.myModules.system.veracrypt.enable or false) {
