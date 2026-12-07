@@ -49,6 +49,12 @@ in
           enable = true;
           xwayland.enable = true;
         };
+        # Greeter on Weston, not KWin (Plasma's default): KWin 6.8 can segfault on pointer
+        # motion during startup (syncTabletWithMouse), leaving a blank VT after logout.
+        services.displayManager.sddm.wayland = {
+          enable = true;
+          compositor = "weston";
+        };
         programs.dconf.enable = true; # the GTK portal cannot start without it
         security.pam.services.hyprlock = { }; # else hyprlock falls back to /etc/pam.d/su
         # One Secret Service per host: KWallet comes with Plasma, else gnome-keyring (PAM-unlocked at login)
