@@ -26,6 +26,7 @@ modal(
 	"800 600",
 	{ focus_on_activate = true }
 )
+modal("volume-mixer", { class = "^(com.saivert.pwvucontrol)$" }, "700 500")
 
 -- Ignore client maximize requests (kitty maximizes itself after mapping)
 hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })

@@ -9,6 +9,15 @@ let
   # VeraCrypt vault widget only where the vault exists
   vault = osConfig.myModules.system.veracrypt.enable or false;
   bluetooth = osConfig.hardware.bluetooth.enable;
+  # rfkill, not BlueZ power: stays off across reboots and resume (systemd-rfkill)
+  btToggle = pkgs.writeShellScript "bt-toggle" ''
+    bt=${osConfig.hardware.bluetooth.package}/bin/bluetoothctl rf=${pkgs.util-linux}/bin/rfkill
+    if timeout 2 $bt show | grep -q 'Powered: yes'; then
+      $rf block bluetooth
+    else
+      $rf unblock bluetooth && $bt power on >/dev/null 2>&1
+    fi
+  '';
   ndi = osConfig.myModules.system.ndi.onDemand or false; # NDI sharing switch
   ndiStatus = pkgs.writeShellScript "ndi-status" ''
     if systemctl is-active --quiet ndi-share; then
@@ -26,7 +35,10 @@ in
 {
   options.myModules.apps.waybar.enable = lib.mkEnableOption "waybar";
   config = lib.mkIf config.myModules.apps.waybar.enable {
-    home.packages = lib.optional bluetooth pkgs.overskride; # bluetooth widget on-click
+    home.packages = [
+      pkgs.pwvucontrol # volume widget on-click
+    ]
+    ++ lib.optional bluetooth pkgs.overskride; # bluetooth widget right-click
     programs.waybar = {
       enable = true;
       settings = {
@@ -53,16 +65,24 @@ in
 
           modules-right = [
             "pulseaudio"
-            "network"
           ]
           ++ lib.optional bluetooth "bluetooth"
-          ++ [ "tray" ]
+          ++ [
+            "network"
+            "tray" # Proton VPN
+          ]
           ++ lib.optional vault "custom/vault"
           ++ lib.optional ndi "custom/ndi"
           ++ [
             "battery"
             "clock"
           ];
+        }
+        // lib.optionalAttrs bluetooth {
+          bluetooth = {
+            on-click = "${btToggle}";
+            on-click-right = "overskride";
+          };
         }
         // lib.optionalAttrs ndi {
           "custom/ndi" = {

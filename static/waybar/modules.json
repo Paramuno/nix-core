@@ -120,12 +120,12 @@
   // Network
   "network": {
     "format": "{ifname}",
-    "format-wifi": "   {signalStrength}%",
-    "format-ethernet": "  {ipaddr}",
+    "format-wifi": "󰖩 {signalStrength}%",
+    "format-ethernet": "󰈀 {ipaddr}",
     "format-disconnected": "Not connected", //An empty format will hide the module.
-    "tooltip-format": " {ifname} via {gwaddri}",
-    "tooltip-format-wifi": "   {essid} ({signalStrength}%)",
-    "tooltip-format-ethernet": "  {ifname} ({ipaddr}/{cidr})",
+    "tooltip-format": " {ifname} via {gwaddri}",
+    "tooltip-format-wifi": "󰖩 {essid} ({signalStrength}%)",
+    "tooltip-format-ethernet": "󰈀 {ifname} ({ipaddr}/{cidr})",
     "tooltip-format-disconnected": "Disconnected",
     "max-length": 50,
     //"on-click": "alacritty -e nmtui"
@@ -138,56 +138,40 @@
       "warning": 30,
       "critical": 15
     },
-    "format": "{icon}   {capacity}%",
-    "format-charging": "  {capacity}%",
-    "format-plugged": "  {capacity}%",
-    "format-alt": "{icon}  {time}",
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-plugged": "󰚥 {capacity}%",
+    "format-alt": "{icon} {time}",
     // "format-good": "", // An empty format will hide the module
     // "format-full": "",
-    "format-icons": [
-      " ",
-      " ",
-      " ",
-      " ",
-      " "
-    ]
+    "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"]
   },
   // Pulseaudio
   "pulseaudio": {
     // "scroll-step": 1, // %, can be a float
-    "format": "{icon}  {volume}%",
-    "format-bluetooth": "{volume}% {icon} {format_source}",
-    "format-bluetooth-muted": " {icon} {format_source}",
-    "format-muted": " {format_source}",
-    "format-source": "{volume}% ",
-    "format-source-muted": "",
+    "format": "{icon} {volume}%",
+    "format-bluetooth": "{icon} {volume}%",
+    "format-muted": "󰝟 {volume}%",
+    "format-bluetooth-muted": "󰝟 {volume}%",
     "format-icons": {
-      "headphone": "",
-      "hands-free": "",
-      "headset": "",
-      "phone": "",
-      "portable": "",
-      "car": "",
-      "default": [
-        "",
-        " ",
-        " "
-      ]
+      "headphone": "󰋋",
+      "headset": "󰋎",
+      "hands-free": "󰋎",
+      "default": ["󰕿", "󰖀", "󰕾"]
     },
-    "on-click": "pavucontrol"
+    "on-click": "pkill -x pwvucontrol || pwvucontrol"
   },
   // Bluetooth
   "bluetooth": {
-    "format": "", // icon only: no on/off text
+    "format": "󰂯", // icon only; click: on/off, right-click: overskride
     "format-connected": "󰂱",
+    "format-off": "󰂲",
+    "format-disabled": "󰂲",
+    "format-no-controller": "",
     "tooltip-format": "{controller_alias}: {status}",
     "tooltip-format-connected": "{device_enumerate}",
     "tooltip-format-enumerate-connected": "{device_alias}",
-    "format-disabled": "",
-    "format-off": "",
-    "interval": 30,
-    "on-click": "overskride",
-    "format-no-controller": ""
+    "interval": 30
   },
   // Other
   "user": {
