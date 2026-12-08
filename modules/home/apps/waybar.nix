@@ -9,6 +9,19 @@ let
   # VeraCrypt vault widget only where the vault exists
   vault = osConfig.myModules.system.veracrypt.enable or false;
   bluetooth = osConfig.hardware.bluetooth.enable;
+  ndi = osConfig.myModules.system.ndi.onDemand or false; # NDI sharing switch
+  ndiStatus = pkgs.writeShellScript "ndi-status" ''
+    if systemctl is-active --quiet ndi-share; then
+      echo '{"text":"NDI","class":"on","tooltip":"NDI sharing on: mDNS + ports 5960-5970"}'
+    else
+      echo '{"text":"NDI","class":"off","tooltip":"NDI sharing off"}'
+    fi
+  '';
+  ndiToggle = pkgs.writeShellScript "ndi-toggle" ''
+    systemctl is-active --quiet ndi-share && v=stop || v=start
+    systemctl "$v" ndi-share
+    pkill -RTMIN+9 waybar
+  '';
 in
 {
   options.myModules.apps.waybar.enable = lib.mkEnableOption "waybar";
@@ -45,10 +58,20 @@ in
           ++ lib.optional bluetooth "bluetooth"
           ++ [ "tray" ]
           ++ lib.optional vault "custom/vault"
+          ++ lib.optional ndi "custom/ndi"
           ++ [
             "battery"
             "clock"
           ];
+        }
+        // lib.optionalAttrs ndi {
+          "custom/ndi" = {
+            exec = "${ndiStatus}";
+            return-type = "json";
+            interval = 5;
+            on-click = "${ndiToggle}";
+            signal = 9;
+          };
         };
       };
     };

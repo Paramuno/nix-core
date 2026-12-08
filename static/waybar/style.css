@@ -215,6 +215,19 @@ window#waybar.empty #window {
     color: #f38ba8; 
 }
 
+#custom-ndi {
+    padding: 0 10px;
+}
+
+/* Green while sharing, dim when off */
+#custom-ndi.on {
+    color: #a6e3a1;
+}
+
+#custom-ndi.off {
+    opacity: 0.4;
+}
+
 /* -----------------------------------------------------
  * Custom Exit
  * ----------------------------------------------------- */
