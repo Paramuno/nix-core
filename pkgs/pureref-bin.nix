@@ -1,11 +1,15 @@
-{ appimageTools, fetchurl }:
+{
+  lib,
+  appimageTools,
+  fetchurl,
+}:
 let
   pname = "pureref";
-  version = "2.1.1";
+  version = "2.1.4";
 
   src = fetchurl {
-    url = "https://github.com/Paramuno/linux-binaries/releases/download/pureref-v2.1.1/PureRef-2.1.1_x64.Appimage";
-    hash = "sha256-U3dyoVX76l46W7ypGqj7Riqpb8Cb42aOtmaqD+WMcDU=";
+    url = "https://github.com/Paramuno/linux-binaries/releases/download/pureref-v${version}/PureRef-${version}_x64.Appimage";
+    hash = "sha256-7HhONcMLT7/Ntn+cG3jyYsIlvp4dRP8YvlvMRNLX+ZU=";
   };
 
   appimageContents = appimageTools.extract { inherit pname version src; };
@@ -22,7 +26,6 @@ appimageTools.wrapType2 {
   extraInstallCommands = ''
     install -m 444 -D ${appimageContents}/pureref.desktop -t $out/share/applications
 
-    # Restored your original sed command 
     sed -i 's/^Exec=.*$/Exec=pureref %f/' $out/share/applications/pureref.desktop
 
     cp -r ${appimageContents}/usr/share/icons $out/share
