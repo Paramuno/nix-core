@@ -134,12 +134,12 @@ in
       shellAliases = {
         nd = "zellij delete-session '${name}' --force";
       }
-      # Rebuild this host (regenerates docs/TREE.md, stages everything). --sudo: evaluate and build as you
-      # (one fetch cache, yours), sudo only to activate; sudo -v asks up front (5 min cache).
+      # Rebuild this host (regenerates docs/TREE.md, stages everything). nh builds as you, shows the
+      # closure diff, sudo only to activate; sudo -v asks up front (5 min cache).
       # nstest: same, but against the local nix-core checkout instead of the locked core (test before nsc).
       // lib.optionalAttrs (config.home.username == user) {
-        ns = "sudo -v && cd ${flakePath} && ${tree} && git add -A && nixos-rebuild switch --sudo --flake .#${name} && cd -";
-        nstest = "sudo -v && cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nixos-rebuild switch --sudo --flake .#${name} --override-input core ${corePath} && cd -";
+        ns = "sudo -v && cd ${flakePath} && ${tree} && git add -A && nh os switch . -H ${name} && cd -";
+        nstest = "sudo -v && cd ${flakePath} && ${tree} && git add -A && git -C ${corePath} add -A && nh os switch . -H ${name} --override-input core ${corePath} && cd -";
         lh = "lazygit -p ${flakePath}";
         ca = "cd ${flakePath} && colmena apply";
         co = "cd ${flakePath} && colmena apply --on";
