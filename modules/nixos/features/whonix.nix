@@ -14,6 +14,7 @@
     virtualisation.libvirtd = {
       enable = true;
       qemu.swtpm.enable = true;
+      onShutdown = "shutdown"; # system VMs: no saved RAM images on disk
     };
     programs.virt-manager.enable = true;
     programs.dconf.enable = true; # HM sets virt-manager's default connection
