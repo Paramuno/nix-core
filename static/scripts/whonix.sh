@@ -10,6 +10,7 @@ start() { [ "$(state "$1")" = running ] || v start "$1"; }
 stop() {
   [ "$(state "$1")" = "shut off" ] && return
   v shutdown "$1"
+  echo "$1: waiting for shutdown (confirm its dialog if one opened)"
   for _ in $(seq 60); do
     [ "$(state "$1")" = "shut off" ] && return
     sleep 2
@@ -41,11 +42,11 @@ down)
   stop "$WS"
   stop "$GW"
   ;;
-gw) console "$GW" ;;
-ws) console "$WS" ;;
+0) console "$GW" ;;
+1) console "$WS" ;;
 snap)
   ws_off
-  v snapshot-create-as "$WS" "clean-$(date +%F-%H%M)" "known good"
+  v snapshot-create-as "$WS" "clean-$(date +%F-%H%M)" "known good" && echo "snapshot: $(v snapshot-current --name "$WS")"
   v snapshot-list "$WS" --name | sed -n '/^clean-/p' | sort | head -n -"$KEEP" |
     while read -r s; do v snapshot-delete "$WS" "$s"; done
   ;;
@@ -55,7 +56,7 @@ revert)
   v snapshot-revert "$WS" "${2:---current}" # newest unless a name is given
   ;;
 *)
-  echo "usage: whonix up | down | gw | ws | snap | snaps | revert [name]" >&2
+  echo "usage: whonix up | down | 0 (gateway) | 1 (workstation) | snap | snaps | revert [name]" >&2
   exit 1
   ;;
 esac
