@@ -23,6 +23,14 @@
       "kvm"
     ];
     environment.systemPackages = with pkgs; [
+      (writeShellApplication {
+        name = "whonix"; # up/down in order, consoles, Workstation snapshots
+        runtimeInputs = [
+          libvirt
+          virt-manager
+        ];
+        text = builtins.readFile ../../../static/scripts/whonix.sh;
+      })
       passt # session VMs' <interface type='user'><backend type='passt'/>
       signify # signify -Vp derivative.pub -m Whonix-*.sha512sums
     ];
