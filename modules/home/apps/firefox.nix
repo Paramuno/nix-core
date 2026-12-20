@@ -16,6 +16,26 @@
   config = lib.mkIf config.myModules.apps.firefox.enable {
     programs.firefox = {
       enable = true;
+      # No pref for keybindings: autoconfig JS. Open File moves to Ctrl+Shift+O, unbinding Library.
+      package = pkgs.firefox.override {
+        extraPrefsFiles = [
+          (pkgs.writeText "firefox-keys.js" ''
+            try {
+              Services.obs.addObserver((win) => {
+                const doc = win.document;
+                const key = doc.getElementById("openFileKb");
+                if (!key) return;
+                doc.getElementById("manBookmarkKb")?.remove();
+                key.setAttribute("modifiers", "accel,shift");
+                const set = key.parentNode; // re-insert: rebuilds the keyset's cached handlers
+                set.parentNode.insertBefore(set, set.nextSibling);
+              }, "browser-delayed-startup-finished");
+            } catch (e) {
+              Cu.reportError(e);
+            }
+          '')
+        ];
+      };
       # configPath = "${config.xdg.configHome}/mozilla/firefox";
       configPath = ".mozilla/firefox";
       profiles.default = {

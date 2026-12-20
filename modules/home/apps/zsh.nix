@@ -80,8 +80,8 @@ in
         # builds every target here before touching any, applies (this host via apply-local, colmena
         # apply only uses SSH), smoke-tests them. <hosts>: names and @tags, comma-separated.
         # reboot: for driver/kernel bumps; new generation as boot default, remotes reboot and are waited for.
-        # bump (editsCore hosts, after nsc): lock this repo to core main first; the lock commit is pushed
-        # only once the deploy succeeds.
+        # bump (editsCore hosts, after nsc): lock this repo to core main first, only if core CI passed on
+        # that commit (waits while it runs; NSD_NO_CI=1 skips); the lock commit is pushed only once the deploy succeeds.
         # Undo one: colmena exec --on <h> -- nixos-rebuild switch --rollback
         nsd() {
           local f=${flakePath} bump= bumped=
@@ -97,6 +97,20 @@ in
             if git -C $f diff --quiet flake.lock; then
               echo "core unchanged"
             else
+              local repo rev st i
+              read -r repo rev < <(jq -r '.nodes.core.locked | "\(.owner)/\(.repo) \(.rev)"' $f/flake.lock)
+              for i in {1..40}; do
+                [ -n "$NSD_NO_CI" ] && break
+                st=$(${lib.getExe pkgs.curl} -fsS "https://api.github.com/repos/$repo/actions/workflows/check.yml/runs?head_sha=$rev&per_page=1" |
+                  jq -r '.workflow_runs[0] | "\(.status) \(.conclusion)"')
+                [ "$st" = "completed success" ] && break
+                [[ -z $st || $st == completed* || $i == 40 ]] && {
+                  echo "nsd: core ''${rev:0:7} CI: ''${st:-unreachable}, not bumping (NSD_NO_CI=1 to override)"
+                  git -C $f checkout -q flake.lock
+                  return 1
+                }
+                echo "core CI ''${rev:0:7}: $st, waiting..." && sleep 15
+              done
               git -C $f commit -qm "core: bump" flake.lock && bumped=1 || return
             fi
           fi
