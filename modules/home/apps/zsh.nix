@@ -98,14 +98,16 @@ in
               echo "core unchanged"
             else
               local repo rev st i
-              read -r repo rev < <(jq -r '.nodes.core.locked | "\(.owner)/\(.repo) \(.rev)"' $f/flake.lock)
+              # github: inputs lock owner/repo; git+https: inputs only a url
+              read -r repo rev < <(jq -r '.nodes.core.locked |
+                "\(if .owner then "\(.owner)/\(.repo)" else .url | sub(".*github\\.com/"; "") | sub("(\\.git)?$"; "") end) \(.rev)"' $f/flake.lock)
               for i in {1..40}; do
                 [ -n "$NSD_NO_CI" ] && break
                 st=$(${lib.getExe pkgs.curl} -fsS "https://api.github.com/repos/$repo/actions/workflows/check.yml/runs?head_sha=$rev&per_page=1" |
                   jq -r '.workflow_runs[0] | "\(.status) \(.conclusion)"')
                 [ "$st" = "completed success" ] && break
                 [[ -z $st || $st == completed* || $i == 40 ]] && {
-                  echo "nsd: core ''${rev:0:7} CI: ''${st:-unreachable}, not bumping (NSD_NO_CI=1 to override)"
+                  echo "nsd: core ''${rev:0:7} CI: ''${st:-no answer ($repo)}, not bumping (NSD_NO_CI=1 to override)"
                   git -C $f checkout -q flake.lock
                   return 1
                 }
