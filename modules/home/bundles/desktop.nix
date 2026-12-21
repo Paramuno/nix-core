@@ -75,6 +75,7 @@
 
     # Was supplied by Plasma; Hyprland-only hosts fell back to Hyprland's built-in cursor
     home.pointerCursor = {
+      enable = true;
       package = pkgs.kdePackages.breeze;
       name = "breeze_cursors";
       size = 24;
