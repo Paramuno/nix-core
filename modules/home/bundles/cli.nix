@@ -74,7 +74,7 @@ in
       psmisc # killall, fuser, pstree
     ];
 
-    # Every host gets every script; repo tooling (privacy-check, readme-tree-update) also stays in each repo
+    # Every host gets every script; the repos' pre-commit hooks use privacy-check
     home.file.".scripts" = {
       source = ../../../static/scripts;
       recursive = true;

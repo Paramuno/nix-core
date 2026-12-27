@@ -29,8 +29,8 @@ outputs = inputs: inputs.core.lib.mkFlake {
   `nsc` (commit + push to `main`) only exists in repos whose `mkFlake` sets `editsCore = true`;
   elsewhere the core checkout is pull-only.
 - How consumers follow core: both track `main`; `flake.lock` is the pin. Ship to the lab with
-  `nix flake update core` in ccnix (or merge its weekly lock PR), then `nsdlab`.
-- Deploy: `nsd <hosts|@tag>` from the consumer checkout. It skips hosts that don't answer SSH,
+  `nix flake update core` in ccnix (or merge its weekly lock PR), then `nsd lab`; `nsd bump lab` does it all.
+- Deploy: `nsd <hosts|@tag>` (`nsd help`; also `status`, `rollback`). It skips hosts that don't answer SSH,
   deploys the host it runs on with `colmena apply-local` (plain `colmena apply` only uses SSH),
   and runs `nix-smoke` before and after. `nsd <hosts> reboot` for a new driver or kernel.
 - `nix-smoke` checks the running generation: failed or restarting units, sshd, tailscale, plus

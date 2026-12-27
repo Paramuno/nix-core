@@ -123,6 +123,7 @@ in
         { imports = tree "modules/nixos"; }
         {
           networking.hostName = host.name;
+          system.configurationRevision = allInputs.self.rev or allInputs.self.dirtyRev or null; # `nsd status`
           nixpkgs = {
             hostPlatform = host.system;
             inherit (nixpkgsArgs) config overlays;
@@ -195,12 +196,10 @@ in
             shfmt
             prettier # Generic formatters
             gitleaks # .githooks/pre-commit
-            fd # static/scripts/readme-tree-update.sh
-            as-tree
           ];
           shellHook = ''
-            [ "$(git config core.hooksPath)" = .githooks ] ||
-              echo "hint: git config core.hooksPath .githooks  # gitleaks + nixfmt pre-commit"
+            # gitleaks + nixfmt pre-commit, in every clone
+            [ ! -d .githooks ] || git config core.hooksPath .githooks
           '';
         };
 
@@ -220,6 +219,9 @@ in
           privacy =
             run "privacy" [ ]
               "bash ${coreRoot + "/static/scripts/privacy-check.sh"}${lib.optionalString isCore " --strict"}";
+        }
+        // lib.optionalAttrs isCore {
+          nsd = run "nsd" [ pkgs.shellcheck ] "shellcheck pkgs/nsd-deploy/nsd.sh";
         }
         // lib.optionalAttrs (hyprlandCheckHost != null) {
           # Parse the host's real Hyprland config (hyprland.lua + sources.lua) with the locked Hyprland
