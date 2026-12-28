@@ -9,9 +9,11 @@
     "Zoroada NIU-At40-zhi-vial Consumer Control"
     "Zoroada NIU-At40-zhi-vial System Control"
     "Zoroada NIU-At40-zhi-vial Mouse"
-    ;; same keyboard over Bluetooth
+    ;; same keyboard over Bluetooth; the name is cut to "vi" until bluez reads it in full
     "NIU-At40-zhi-vi Keyboard"
     "NIU-At40-zhi-vi Mouse"
+    "NIU-At40-zhi-vial Keyboard"
+    "NIU-At40-zhi-vial Mouse"
   )
   linux-continue-if-no-devs-found yes ;; only the NIU plugged in
 )
