@@ -9,13 +9,15 @@ let
   # VeraCrypt vault widget only where the vault exists
   vault = osConfig.myModules.system.veracrypt.enable or false;
   bluetooth = osConfig.hardware.bluetooth.enable;
+  # Scan 15 s: dell reconnects paired BLE keyboards only during a scan
+  btScan = "${osConfig.hardware.bluetooth.package}/bin/bluetoothctl --timeout 15 scan on >/dev/null 2>&1";
   # rfkill, not BlueZ power: stays off across reboots and resume (systemd-rfkill)
   btToggle = pkgs.writeShellScript "bt-toggle" ''
     bt=${osConfig.hardware.bluetooth.package}/bin/bluetoothctl rf=${pkgs.util-linux}/bin/rfkill
     if timeout 2 $bt show | grep -q 'Powered: yes'; then
       $rf block bluetooth
     else
-      $rf unblock bluetooth && $bt power on >/dev/null 2>&1
+      $rf unblock bluetooth && $bt power on >/dev/null 2>&1 && ${btScan}
     fi
   '';
   ndi = osConfig.myModules.system.ndi.onDemand or false; # NDI sharing switch
@@ -81,6 +83,7 @@ in
         // lib.optionalAttrs bluetooth {
           bluetooth = {
             on-click = "${btToggle}";
+            on-click-middle = btScan;
             on-click-right = "overskride";
           };
         }

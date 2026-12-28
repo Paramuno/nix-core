@@ -163,7 +163,7 @@
   },
   // Bluetooth
   "bluetooth": {
-    "format": "󰂯", // icon only; click: on/off, right-click: overskride
+    "format": "󰂯", // icon only; click: on + scan/off, middle: scan, right: overskride
     "format-connected": "󰂱",
     "format-off": "󰂲",
     "format-disabled": "󰂲",
