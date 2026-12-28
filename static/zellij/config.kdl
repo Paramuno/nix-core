@@ -18,12 +18,6 @@ keybinds {
     shared {
         unbind "Alt h" "Alt j" "Alt k" "Alt l" "Alt n" "Alt f"
         unbind "Ctrl q" "Ctrl s" "Ctrl o" "Ctrl n" "Ctrl t" "Ctrl b" "Ctrl h"
-        bind "Alt 1" {
-            NewTab
-        }
-        bind "Alt 2" {
-            CloseTab
-        }
     }
     shared_except "locked" {
         bind "Ctrl Shift Alt t" {
