@@ -31,7 +31,7 @@
   =     q    w      e       r    t      y    u    i    o    p  @brako @brakc @pipe
   @esc      a    @s_mod d       f    @g_mod h    j    k    l    _
   @z_mod    x    c      @v_mod  b    n      m    ,    .    /
-  @spc_mod  @leader     @circled
+  @spc_mod  @num        @circled
 )
 
 ;; tudiff remap
@@ -39,7 +39,7 @@
   =     q    w      e       r    t      y       u    i    o       p  @brako @brakc @pipe
   @esc      a    @s_mod d       f    @g_mod @h_diff j    k    @l_diff _
   @z_mod    x    c      @v_mod  b    n      m       ,    .    /
-  @spc_mod  @leader     @circled
+  @spc_mod  @num        @circled
 )
 
 ;; 4. Circled Layer (Unicode characters)
@@ -58,12 +58,21 @@
   _ _ _
 )
 
+;; Numbers (hold AltGr), as on the NIU's second spacebar
+(deflayer numbers
+  _ 1 2 3 4 5 6 7 8 9 0 _ _ _
+  _ _ _ _ _ _ _ _ _ _ _
+    _ _ _ _ _ _ _ _ _ _
+  _ _ _
+)
+
 ;; 6. Aliases (Definitions)
 (defalias
   circled (layer-toggle circled-layer)
 ;; Meta key on Linux gives conflict with Hypr lader Waybar script
   esc (tap-hold 200 200 esc (multi lctl lalt lsft))
   leader (cmd sudo -u mar env WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 wtype -k 0xa4) ;; ¤ Lvim Leader
+  num (tap-hold 200 200 @leader (layer-toggle numbers))
 ;;  spc (tap-hold 200 200 spc (layer-toggle symbols))
 
   ;; Key Swaps (Using bksl to prevent Lisp escape errors)
