@@ -42,11 +42,11 @@ in
         # Load zsh-autocomplete LAST to ensure it hooks everything correctly
         source ${pkgs.zsh-autocomplete}/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh
 
-        # Reclaim Up/Down arrows from zsh-autocomplete (CSI and application mode)
-        bindkey '^[[A' up-line-or-search
-        bindkey '^[OA' up-line-or-search
-        bindkey '^[[B' down-line-or-search
-        bindkey '^[OB' down-line-or-search
+        # Reclaim Up/Down arrows from zsh-autocomplete (CSI and application mode); the dot skips its override
+        bindkey '^[[A' .up-line-or-search
+        bindkey '^[OA' .up-line-or-search
+        bindkey '^[[B' .down-line-or-search
+        bindkey '^[OB' .down-line-or-search
 
         # Reclaim <C-s> from autocomplete
         bindkey '^S' fzf-history-widget

@@ -13,7 +13,7 @@ mouse_mode true
 copy_on_select true
 copy_clipboard "system"
 // No copy_command: it runs where the session runs. OSC 52 reaches the screen you sit at, over ssh too
-nested_session_handling "descend" // keys go to a focused inner session
+nested_session_handling "fullscreen" // zoom into an inner session: its bar shows the path
 keybinds {
     shared {
         unbind "Alt h" "Alt j" "Alt k" "Alt l" "Alt n" "Alt f"
@@ -64,6 +64,9 @@ keybinds {
         bind "Ctrl Shift Alt g" {
             FocusHostSession
             FocusGuestSession
+        }
+        bind "Ctrl Shift Alt z" {
+            ToggleHostFullscreen // from the inner session: zoom it in or out
         }
         bind "Ctrl Shift Alt x" {
             Detach

@@ -5,6 +5,13 @@
   inputs,
   ...
 }:
+let
+  barWidth = 36; # columns of the floating bar, top right
+  # {session} shows the nesting path: "dell » nixlab", or "dell »" while the keys go to an unzoomed inner session
+  zjstatus = inputs.zjstatus.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../../../static/zellij/zjstatus-path.diff ];
+  });
+in
 {
   options.myModules.apps.zellij.enable = lib.mkEnableOption "zellij";
 
@@ -16,6 +23,14 @@
       enableBashIntegration = false;
     };
 
+    # After starship and zsh-autocomplete
+    programs.zsh.initContent = lib.mkAfter ''
+      if [[ -n $ZELLIJ ]]; then
+        ZJ_BAR_WIDTH=${toString barWidth}
+        source ${../../../static/shell/zellij-bar.zsh}
+      fi
+    '';
+
     xdg.configFile."zellij/config.kdl".source = ../../../static/zellij/config.kdl;
 
     xdg.configFile."zellij/layouts/zjstatus.kdl".text =
@@ -24,12 +39,10 @@
         layout {
           default_tab_template {
             floating_panes {
-              pane height=1 width=28 x="100%" y="0" borderless=true pinned=true {
+              pane height=1 width=${toString barWidth} x="100%" y="0" borderless=true pinned=true {
               // pane height=8 width=50 x="100%" y="0" borderless=false pinned=true {
                 // Dynamically inject the path to the wasm binary directly from the flake input
-                  plugin location="file:${
-                    inputs.zjstatus.packages.${pkgs.stdenv.hostPlatform.system}.default
-                  }/bin/zjstatus.wasm" {
+                  plugin location="file:${zjstatus}/bin/zjstatus.wasm" {
                   format_left   ""
                   format_center ""
                   format_right  "{tabs} {mode}#[bg=#373273,fg=#89b4fa,bold] {session}#[fg=#373273,bg=#262626]"
