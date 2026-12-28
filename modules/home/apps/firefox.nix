@@ -17,6 +17,7 @@
     programs.firefox = {
       enable = true;
       # No pref for keybindings: autoconfig JS. Open File moves to Ctrl+Shift+O, unbinding Library.
+      # Alt+H/L switch tabs as in nvim, also while a page loads (Vimium can't).
       package = pkgs.firefox.override {
         extraPrefsFiles = [
           (pkgs.writeText "firefox-keys.js" ''
@@ -27,6 +28,13 @@
                 if (!key) return;
                 doc.getElementById("manBookmarkKb")?.remove();
                 key.setAttribute("modifiers", "accel,shift");
+                for (const [k, command] of [["H", "Browser:PrevTab"], ["L", "Browser:NextTab"]]) {
+                  const tabKey = doc.createXULElement("key");
+                  tabKey.setAttribute("modifiers", "alt");
+                  tabKey.setAttribute("key", k);
+                  tabKey.setAttribute("command", command);
+                  key.parentNode.append(tabKey);
+                }
                 const set = key.parentNode; // re-insert: rebuilds the keyset's cached handlers
                 set.parentNode.insertBefore(set, set.nextSibling);
               }, "browser-delayed-startup-finished");
@@ -53,6 +61,7 @@
           "browser.tabs.drawInTitlebar" = true;
           "signon.rememberSignons" = false; # no password remember prompt
           "ui.key.menuAccessKeyFocuses" = false; # remove alt menu focus
+          "ui.key.menuAccessKey" = 0; # no Alt+letter menus (Alt+H = Help); F10 still opens them
           "browser.download.folderList" = 2; # 0 desktop | 1 system downloads | 2 custom location
           "browser.download.dir" = "${config.home.homeDirectory}/Downloads";
           "widget.wayland.fractional-scale.enabled" = true;

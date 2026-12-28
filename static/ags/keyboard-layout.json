@@ -2139,6 +2139,16 @@
         "desc": "Go to N tab",
         "type": "action"
       },
+      "H": {
+        "desc": "Left tab",
+        "icon": "",
+        "type": "action"
+      },
+      "L": {
+        "desc": "Right tab",
+        "icon": "",
+        "type": "action"
+      },
       "U": {
         "desc": "Upload file gemini",
         "type": "action"
