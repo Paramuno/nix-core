@@ -2,6 +2,15 @@
 (defcfg
   process-unmapped-keys yes
   danger-enable-cmd yes ;; linux exclusive
+  ;; every keyboard except the NIU @40, which has its own layout in Vial
+  linux-dev-names-exclude (
+    "Zoroada NIU-At40-zhi-vial"
+    "Zoroada NIU-At40-zhi-vial Keyboard"
+    "Zoroada NIU-At40-zhi-vial Consumer Control"
+    "Zoroada NIU-At40-zhi-vial System Control"
+    "Zoroada NIU-At40-zhi-vial Mouse"
+  )
+  linux-continue-if-no-devs-found yes ;; only the NIU plugged in
 )
 
 ;; 2. Source keys (Physical layout)
