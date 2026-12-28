@@ -12,7 +12,8 @@ scrollback_editor "nvim"
 mouse_mode true
 copy_on_select true
 copy_clipboard "system"
-copy_command "wl-copy"
+// No copy_command: it runs where the session runs. OSC 52 reaches the screen you sit at, over ssh too
+nested_session_handling "descend" // keys go to a focused inner session
 keybinds {
     shared {
         unbind "Alt h" "Alt j" "Alt k" "Alt l" "Alt n" "Alt f"
@@ -58,6 +59,11 @@ keybinds {
         }
         bind "Ctrl Shift Alt b" {
             SwitchToMode "Scroll"
+        }
+        // Nested sessions: switch keys between outer and inner
+        bind "Ctrl Shift Alt g" {
+            FocusHostSession
+            FocusGuestSession
         }
         bind "Ctrl Shift Alt x" {
             Detach

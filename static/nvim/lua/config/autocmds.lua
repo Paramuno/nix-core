@@ -152,6 +152,19 @@ autocmd({ "User", "UIEnter", "ColorScheme" }, {
   end,
 })
 
+-- Inside zellij, also send yanks to the terminal (OSC 52): they reach the screen you sit at, over ssh too
+if in_zellij then
+  autocmd("TextYankPost", {
+    group = vim.api.nvim_create_augroup("ZellijYank", { clear = true }),
+    callback = function()
+      local e = vim.v.event
+      if e.operator == "y" and (e.regname == "" or e.regname == "+" or e.regname == "*") then
+        require("vim.ui.clipboard.osc52").copy("+")(e.regcontents)
+      end
+    end,
+  })
+end
+
 autocmd("VimLeavePre", {
   group = kitty_sync_group,
   callback = function()
