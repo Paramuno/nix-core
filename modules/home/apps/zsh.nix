@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  osConfig,
   ...
 }:
 let
@@ -12,7 +11,6 @@ let
     flakePath
     corePath
     ;
-  vc = "/run/current-system/sw/bin/veracrypt";
 in
 {
   options.myModules.apps.zsh.enable = lib.mkEnableOption "zsh";
@@ -84,11 +82,6 @@ in
         nstest = "sudo -v && cd ${flakePath} && git add -A && git -C ${corePath} add -A && nh os switch . -H ${name} --override-input core ${corePath} && cd -";
         lh = "lazygit -p ${flakePath}";
         rn = "cd ${flakePath} && nix run nixpkgs#repomix"; # repo context for LLMs
-      }
-      # VeraCrypt vault (pass → sudo rule in modules/nixos/features/veracrypt.nix; argv must match it)
-      // lib.optionalAttrs (osConfig.myModules.system.veracrypt.enable or false) {
-        obmount = "pass show obsidian-vault | sudo -n ${vc} --text --non-interactive --stdin --fs-options=nosuid,nodev --mount $HOME/.local/share/vault_container.md $HOME/vault && setsid -f obsidian >/dev/null 2>&1";
-        obunmount = "sudo -n ${vc} -t -d";
       };
     };
 
