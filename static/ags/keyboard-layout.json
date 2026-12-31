@@ -1252,8 +1252,8 @@
         "type": "action"
       },
       "T": {
-        "desc": "Todo open",
-        "icon": "",
+        "desc": "todo",
+        "icon": "󰩃",
         "type": "action"
       },
       "Y": {
@@ -1575,21 +1575,6 @@
       }
     },
     "super-ctrl": {
-      "H": {
-        "desc": "Prev workspace",
-        "icon": "",
-        "type": "action"
-      },
-      "K": {
-        "desc": "Next monitor / host",
-        "icon": "",
-        "type": "action"
-      },
-      "L": {
-        "desc": "Next workspace",
-        "icon": "",
-        "type": "action"
-      },
       "ENTER": {
         "desc": "Rofi app launcher",
         "icon": "󱥫",
@@ -1598,6 +1583,11 @@
       "O": {
         "desc": "fetch Obsidian config repo",
         "icon": "",
+        "type": "action"
+      },
+      "K": {
+        "desc": "Switch to next host",
+        "icon": "",
         "type": "action"
       }
     },
