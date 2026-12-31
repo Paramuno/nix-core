@@ -15,7 +15,7 @@ nsd status [hosts]                     what each host runs, and whether it needs
 nsd rollback <host>                    previous generation, now
 
 hosts:  names, @tags (this repo's) or $groups (every host), separated by commas or spaces
-bump    lock nix-core main first (only if its CI passed; NSD_NO_CI=1 skips that)
+bump    update flake.lock first (a new nix-core only if its CI passed; NSD_NO_CI=1 skips that)
 reboot  for a new driver or kernel: hosts reboot into it, this one only gets it as boot default
 -m      commit message for uncommitted lab edits (asked for otherwise)
 USAGE
@@ -87,17 +87,19 @@ check_overlap() {
   done
 }
 
-# Lock <repo> to core main. Leaves flake.lock modified; restores it when core CI didn't pass.
-lock_core() {
+# Update every input of <repo> that flake.nix doesn't pin. Leaves flake.lock modified; restores it
+# when it brings a new core whose CI didn't pass.
+bump_lock() {
   local f=$1 repo rev st i
-  nix flake update core --flake "$f" || return 1
+  nix flake update --flake "$f" || return 1
   if git -C "$f" diff --quiet flake.lock; then
-    echo "$f: core unchanged"
+    echo "$f: flake.lock already current"
     return 0
   fi
   # github: inputs lock owner/repo; git+https: inputs only a url
   read -r repo rev < <(jq -r '.nodes.core.locked |
     "\(if .owner then "\(.owner)/\(.repo)" else .url | sub(".*github\\.com/"; "") | sub("(\\.git)?$"; "") end) \(.rev)"' "$f/flake.lock")
+  [ "$rev" != "$(git -C "$f" show HEAD:flake.lock | jq -r .nodes.core.locked.rev)" ] || return 0
   [ -z "${NSD_NO_CI:-}" ] || return 0
   for ((i = 1; ; i++)); do
     st=$(curl -fsS "https://api.github.com/repos/$repo/actions/workflows/check.yml/runs?head_sha=$rev&per_page=1" |
@@ -113,14 +115,25 @@ lock_core() {
   done
 }
 
+# Commit the new flake.lock, naming the inputs that moved: "bump: core, nix-claude-code"
+commit_bump() {
+  local f=$1 names
+  names=$(jq -r --slurpfile old <(git -C "$f" show HEAD:flake.lock) '
+    .nodes as $n | $old[0].nodes as $o
+    | [.nodes.root.inputs | to_entries[] | select(.value | type == "string")
+       | select($n[.value].locked != $o[$o.root.inputs[.key] // ""].locked) | .key]
+    | join(", ")' "$f/flake.lock")
+  git -C "$f" commit -qm "bump: ${names:-flake.lock}" flake.lock
+}
+
 # This repo's hosts: pull, smoke-test here, build all before touching any, apply, smoke-test there
 deploy_own() {
   local f=$NSD_FLAKE h user addr here='' up=() down=() remote=()
   git -C "$f" pull -q --ff-only || die "$f: can't fast-forward, sync it by hand"
   git -C "$NSD_CORE" pull -q --ff-only 2>/dev/null || echo "nix-core checkout not pulled (local changes?)"
   if [ -n "$bump" ]; then
-    lock_core "$f" || exit 1
-    git -C "$f" diff --quiet flake.lock || git -C "$f" commit -qm "core: bump" flake.lock || exit 1
+    bump_lock "$f" || exit 1
+    git -C "$f" diff --quiet flake.lock || commit_bump "$f" || exit 1
   fi
   while IFS=$'\t' read -r h user addr _; do
     [[ " ${own[*]} " == *" $h "* ]] || continue
@@ -156,8 +169,8 @@ deploy_own() {
     fi
   fi
   # A bump is pushed once deployed, including one left over from a failed run
-  if [ "$(git log -1 --format=%s)" = "core: bump" ] && [ "$(git rev-list --count '@{u}..HEAD')" -gt 0 ]; then
-    git push -q || echo "core bump deployed and committed, push failed: git -C $f push"
+  if [[ $(git log -1 --format=%s) == bump:* ]] && [ "$(git rev-list --count '@{u}..HEAD')" -gt 0 ]; then
+    git push -q || echo "bump deployed and committed, push failed: git -C $f push"
   fi
 }
 
@@ -168,7 +181,7 @@ on_lab() { ssh -t "$NSD_LAB_VIA" "zsh -ic 'nsd $*'"; }
 # Undo a pushed bump, unless the repo needs it to evaluate
 revert_bump() {
   local f=$1 rev=$2 a=''
-  echo "The core bump is already on $NSD_LAB_GROUP's main: hosts that upgrade themselves will pick it up."
+  echo "The bump is already on $NSD_LAB_GROUP's main: hosts that upgrade themselves will pick it up."
   read -rp "Revert it there? Hosts already deployed keep running it. [y/N] " a || true
   [[ $a == [yY]* ]] || {
     echo "kept; undo later: git -C $f revert ${rev:0:7} && git -C $f push"
@@ -199,13 +212,13 @@ deploy_lab() {
     git -C "$f" commit -qm "$msg" || die "commit failed in $f"
   fi
   git -C "$f" pull -q --rebase origin main || die "$f: rebase onto origin/main failed, resolve it by hand"
-  if [ -n "$bump" ]; then lock_core "$f" || exit 1; fi
+  if [ -n "$bump" ]; then bump_lock "$f" || exit 1; fi
   if ! nix flake check --no-build "$f"; then
     git -C "$f" checkout -q flake.lock
     die "check failed: nothing pushed or deployed (your commits are kept in $f)"
   fi
   if ! git -C "$f" diff --quiet flake.lock; then
-    git -C "$f" commit -qm "core: bump" flake.lock || die "commit failed in $f"
+    commit_bump "$f" || die "commit failed in $f"
     bumped=$(git -C "$f" rev-parse HEAD)
   fi
   git -C "$f" push -q origin main || die "push failed, nothing deployed (commits kept in $f)"

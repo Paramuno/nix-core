@@ -60,13 +60,7 @@ in
       gh # github CLI
       dnsutils # debugging fileshare
       uv # Python tooling
-      # Python tooling; links zstd + aws-lc (missing from nixpkgs buildInputs)
-      (pixi.overrideAttrs (old: {
-        buildInputs = (old.buildInputs or [ ]) ++ [
-          zstd
-          aws-lc
-        ];
-      }))
+      pixi # Python tooling
       ffmpeg # video tooling
       yq # cml YAML JSON XML processor
       python3

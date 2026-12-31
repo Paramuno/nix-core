@@ -25,11 +25,11 @@ outputs = inputs: inputs.core.lib.mkFlake {
   (default `~/.config/nix-core`): keep a checkout there on every host.
 - Test a core change before pushing it, from a consumer checkout: `nstest` (or
   `sudo nixos-rebuild switch --flake .#<host> --override-input core ~/.config/nix-core`), then `nsc`.
-  Then `nsd bump <hosts>`: locks the consumer to core `main`, deploys, pushes the lock if it worked.
+  Then `nsd bump <hosts>`: updates the consumer's `flake.lock`, deploys, pushes the lock if it worked.
   `nsc` (commit + push to `main`) only exists in repos whose `mkFlake` sets `editsCore = true`;
   elsewhere the core checkout is pull-only.
-- How consumers follow core: both track `main`; `flake.lock` is the pin. Ship to the lab with
-  `nix flake update core` in ccnix (or merge its weekly lock PR), then `nsd lab`; `nsd bump lab` does it all.
+- How consumers follow core: both track `main`; `flake.lock` is the pin. `nsd bump`
+  moves every input not pinned by rev in the consumer's `flake.nix`; ship to the lab with `nsd bump lab`.
 - Deploy: `nsd <hosts|@tag>` (`nsd help`; also `status`, `rollback`). It skips hosts that don't answer SSH,
   deploys the host it runs on with `colmena apply-local` (plain `colmena apply` only uses SSH),
   and runs `nix-smoke` before and after. `nsd <hosts> reboot` for a new driver or kernel.
