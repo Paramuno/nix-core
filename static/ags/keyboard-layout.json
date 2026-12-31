@@ -1575,6 +1575,26 @@
       }
     },
     "super-ctrl": {
+      "H": {
+        "desc": "Prev workspace",
+        "icon": "",
+        "type": "action"
+      },
+      "K": {
+        "desc": "Next monitor / host",
+        "icon": "",
+        "type": "action"
+      },
+      "L": {
+        "desc": "Next workspace",
+        "icon": "",
+        "type": "action"
+      },
+      "T": {
+        "desc": "Todo open",
+        "icon": "",
+        "type": "action"
+      },
       "ENTER": {
         "desc": "Rofi app launcher",
         "icon": "󱥫",

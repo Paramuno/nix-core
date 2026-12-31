@@ -9,6 +9,7 @@ end
 b("O", exec("obsidian"))
 b("SHIFT + O", exec("~/.scripts/obsidian-mount.sh > $XDG_RUNTIME_DIR/vault-debug.log 2>&1"))
 b("T", exec("kitty -e tgt"))
+b("CTRL + T", exec("todo"))
 b("SHIFT + T", hl.dsp.dpms({ action = "toggle" }))
 
 b("U", exec("kitty -e nvim"))
@@ -72,7 +73,27 @@ for key, d in pairs({ right = { 80, 0 }, left = { -80, 0 }, down = { 0, 50 }, up
 	b(key, hl.dsp.window.resize({ x = d[1], y = d[2], relative = true }))
 end
 
--- Workspaces: SUPER+1..8 switch (9/0 = brightness), SHIFT+1..0 move
+-- Next monitor; after the last one, the next lan-mouse host (warp onto its 1 px edge surface)
+local justBack = false -- the way back lands on the last monitor: visit the others before leaving again
+b("CTRL + K", function()
+	local mons, current = hl.get_monitors(), 1
+	for i, m in ipairs(mons) do
+		current = m.focused and i or current
+	end
+	local edges = hl.get_layers({ namespace = "LAN Mouse Sharing" })
+	local edge = edges[#edges] -- the newest: lan-mouse leaves a dead one behind when monitors change
+	if edge and current == #mons and (#mons == 1 or not justBack) then
+		justBack = true
+		local m = edge.monitor
+		hl.dispatch(hl.dsp.cursor.move({ x = m.x + 100, y = m.y + 100 })) -- off the edge first: it reacts to entering
+		hl.dispatch(hl.dsp.cursor.move({ x = edge.x + edge.w / 2, y = edge.y + edge.h / 2 }))
+	elseif #mons > 1 then
+		justBack = false
+		hl.dispatch(hl.dsp.focus({ monitor = mons[current % #mons + 1].name }))
+	end
+end)
+
+-- Workspaces: CTRL+H/L previous/next, SUPER+1..8 switch (9/0 = brightness), SHIFT+1..0 move
 for i = 1, 10 do
 	local key = i % 10
 	if i <= 8 then
@@ -80,5 +101,7 @@ for i = 1, 10 do
 	end
 	b("SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
+b("CTRL + H", hl.dsp.focus({ workspace = "e-1" }))
+b("CTRL + L", hl.dsp.focus({ workspace = "e+1" }))
 b("mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 b("mouse_up", hl.dsp.focus({ workspace = "e-1" }))

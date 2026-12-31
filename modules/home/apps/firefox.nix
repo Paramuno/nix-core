@@ -18,6 +18,7 @@
       enable = true;
       # No pref for keybindings: autoconfig JS. Open File moves to Ctrl+Shift+O, unbinding Library.
       # Alt+H/L switch tabs as in nvim, also while a page loads (Vimium can't).
+      # jk = Esc in text fields, as in nvim (Vimium can't map plain keys there); not in password fields.
       package = pkgs.firefox.override {
         extraPrefsFiles = [
           (pkgs.writeText "firefox-keys.js" ''
@@ -37,6 +38,27 @@
                 }
                 const set = key.parentNode; // re-insert: rebuilds the keyset's cached handlers
                 set.parentNode.insertBefore(set, set.nextSibling);
+
+                const utils = win.windowUtils;
+                const tip = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
+                let lastJ = -Infinity;
+                win.addEventListener("keydown", (e) => {
+                  const typing = utils.IMEStatus === utils.IME_STATUS_ENABLED &&
+                    !(e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat || e.isComposing);
+                  if (typing && e.key === "k" && e.timeStamp - lastJ < 300) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    win.setTimeout(() => { // no synthetic keys while a real one is being handled
+                      if (!tip.beginInputTransaction(win, () => true)) return;
+                      for (const [name, keyCode] of [["Backspace", 8], ["Escape", 27]]) { // drop the j, then Esc
+                        const press = new win.KeyboardEvent("", { key: name, code: name, keyCode });
+                        tip.keydown(press);
+                        tip.keyup(press);
+                      }
+                    }, 0);
+                  }
+                  lastJ = typing && e.key === "j" ? e.timeStamp : -Infinity;
+                }, true);
               }, "browser-delayed-startup-finished");
             } catch (e) {
               Cu.reportError(e);
@@ -64,6 +86,8 @@
           "ui.key.menuAccessKey" = 0; # no Alt+letter menus (Alt+H = Help); F10 still opens them
           "browser.download.folderList" = 2; # 0 desktop | 1 system downloads | 2 custom location
           "browser.download.dir" = "${config.home.homeDirectory}/Downloads";
+          "browser.download.alwaysOpenPanel" = false; # no popup when a download starts...
+          "browser.download.panel.shown" = true; # ...not even a profile's first
           "widget.wayland.fractional-scale.enabled" = true;
           "layout.css.devPixelsPerPx" = config.myModules.apps.firefox.scale;
           "browser.quitShortcut.disabled" = true; # no <C-q> to quit
