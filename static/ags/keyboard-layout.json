@@ -1252,8 +1252,8 @@
         "type": "action"
       },
       "T": {
-        "desc": "Telegram open",
-        "icon": "",
+        "desc": "Todo open",
+        "icon": "",
         "type": "action"
       },
       "Y": {
@@ -1588,11 +1588,6 @@
       "L": {
         "desc": "Next workspace",
         "icon": "",
-        "type": "action"
-      },
-      "T": {
-        "desc": "Todo open",
-        "icon": "",
         "type": "action"
       },
       "ENTER": {

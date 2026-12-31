@@ -8,8 +8,7 @@ end
 -- Apps
 b("O", exec("obsidian"))
 b("SHIFT + O", exec("~/.scripts/obsidian-mount.sh > $XDG_RUNTIME_DIR/vault-debug.log 2>&1"))
-b("T", exec("kitty -e tgt"))
-b("CTRL + T", exec("todo"))
+b("T", exec("todo"))
 b("SHIFT + T", hl.dsp.dpms({ action = "toggle" }))
 
 b("U", exec("kitty -e nvim"))
