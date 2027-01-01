@@ -72,20 +72,76 @@ for key, d in pairs({ right = { 80, 0 }, left = { -80, 0 }, down = { 0, 50 }, up
 	b(key, hl.dsp.window.resize({ x = d[1], y = d[2], relative = true }))
 end
 
--- Next monitor; after the last one, the next lan-mouse host (warp onto its 1 px edge surface)
+-- lan-mouse crosses to the other host when the cursor enters its 1 px edge surface
+local function onMonitor(x, y)
+	for _, m in ipairs(hl.get_monitors()) do
+		if x >= m.x and x < m.x + m.width / m.scale and y >= m.y and y < m.y + m.height / m.scale then
+			return true
+		end
+	end
+end
+local function lanEdges() -- without the dead ones it leaves between two monitors when they change
+	local edges = {}
+	for _, e in ipairs(hl.get_layers({ namespace = "LAN Mouse Sharing" })) do
+		local x, y, dx, dy = e.x + e.w / 2, e.y + e.h / 2, e.h > e.w and 1 or 0, e.h > e.w and 0 or 1
+		if not (onMonitor(x - dx, y - dy) and onMonitor(x + dx, y + dy)) then
+			table.insert(edges, e)
+		end
+	end
+	return edges
+end
+local function moveInside(p, m) -- to p, but at least 40 px off the edges of monitor m
+	local function clamp(v, start, size)
+		return math.max(start + 40, math.min(v, start + size / m.scale - 40))
+	end
+	hl.dispatch(hl.dsp.cursor.move({ x = clamp(p.x, m.x, m.width), y = clamp(p.y, m.y, m.height) }))
+end
+
+-- Once control is back, step off the edge: left there, the next nudge would cross again
+local before -- cursor position before CTRL+K
+local lastCheck = 0
+local function leaveEdge(wasFree) -- wasFree: so did the last check (lan-mouse may be about to grab)
+	lastCheck = lastCheck + 1
+	local this = lastCheck
+	hl.timer(function()
+		if this ~= lastCheck then -- a newer check is pending
+			return
+		end
+		local c = hl.get_cursor_pos()
+		for _, e in ipairs(lanEdges()) do
+			if c.x >= e.x - 1 and c.x <= e.x + e.w + 1 and c.y >= e.y - 1 and c.y <= e.y + e.h + 1 then
+				if e.keyboard_interactivity == 1 then -- lan-mouse has the keyboard: still away
+					leaveEdge()
+				elseif not wasFree then
+					leaveEdge(true)
+				else
+					moveInside(before or c, e.monitor)
+					before = nil
+				end
+				return
+			end
+		end
+	end, { timeout = 250, type = "oneshot" })
+end
+hl.on("window.active", function() -- also fires when lan-mouse gives the keyboard back
+	leaveEdge()
+end)
+
+-- Next monitor; after the last one, the next lan-mouse host
 local justBack = false -- the way back lands on the last monitor: visit the others before leaving again
 b("CTRL + K", function()
 	local mons, current = hl.get_monitors(), 1
 	for i, m in ipairs(mons) do
 		current = m.focused and i or current
 	end
-	local edges = hl.get_layers({ namespace = "LAN Mouse Sharing" })
-	local edge = edges[#edges] -- the newest: lan-mouse leaves a dead one behind when monitors change
+	local edges = lanEdges()
+	local edge = edges[#edges] -- the newest
 	if edge and current == #mons and (#mons == 1 or not justBack) then
 		justBack = true
-		local m = edge.monitor
-		hl.dispatch(hl.dsp.cursor.move({ x = m.x + 100, y = m.y + 100 })) -- off the edge first: it reacts to entering
+		before = hl.get_cursor_pos()
+		moveInside(before, edge.monitor) -- only entering counts, so not from the edge itself
 		hl.dispatch(hl.dsp.cursor.move({ x = edge.x + edge.w / 2, y = edge.y + edge.h / 2 }))
+		leaveEdge()
 	elseif #mons > 1 then
 		justBack = false
 		hl.dispatch(hl.dsp.focus({ monitor = mons[current % #mons + 1].name }))
