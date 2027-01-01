@@ -1586,8 +1586,8 @@
         "type": "action"
       },
       "K": {
-        "desc": "Switch to next host",
-        "icon": "",
+        "desc": "Switch KVM host",
+        "icon": "󰍺",
         "type": "action"
       }
     },
