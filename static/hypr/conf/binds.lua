@@ -97,10 +97,16 @@ local function moveInside(p, m) -- to p, but at least 40 px off the edges of mon
 	hl.dispatch(hl.dsp.cursor.move({ x = clamp(p.x, m.x, m.width), y = clamp(p.y, m.y, m.height) }))
 end
 
--- Once control is back, step off the edge: left there, the next nudge would cross again
+local function cross(e) -- only entering the edge counts, so not from the edge itself
+	moveInside(hl.get_cursor_pos(), e.monitor)
+	hl.dispatch(hl.dsp.cursor.move({ x = e.x + e.w / 2, y = e.y + e.h / 2 }))
+end
+
+-- Watch a cursor on the edge. Once control is back, step off: the next nudge would cross again
 local before -- cursor position before CTRL+K
+local tries = 0 -- CTRL+K retries left: with the link down, entering the edge only reconnects
 local lastCheck = 0
-local function leaveEdge(wasFree) -- wasFree: so did the last check (lan-mouse may be about to grab)
+local function watchEdge(last) -- last: what the previous check saw; act when two agree
 	lastCheck = lastCheck + 1
 	local this = lastCheck
 	hl.timer(function()
@@ -110,10 +116,16 @@ local function leaveEdge(wasFree) -- wasFree: so did the last check (lan-mouse m
 		local c = hl.get_cursor_pos()
 		for _, e in ipairs(lanEdges()) do
 			if c.x >= e.x - 1 and c.x <= e.x + e.w + 1 and c.y >= e.y - 1 and c.y <= e.y + e.h + 1 then
-				if e.keyboard_interactivity == 1 then -- lan-mouse has the keyboard: still away
-					leaveEdge()
-				elseif not wasFree then
-					leaveEdge(true)
+				local away = e.keyboard_interactivity == 1 -- lan-mouse has the keyboard
+				if away ~= last then
+					watchEdge(away)
+				elseif away then
+					tries = 0
+					watchEdge(away)
+				elseif tries > 0 then
+					tries = tries - 1
+					cross(e)
+					watchEdge()
 				else
 					moveInside(before or c, e.monitor)
 					before = nil
@@ -121,11 +133,20 @@ local function leaveEdge(wasFree) -- wasFree: so did the last check (lan-mouse m
 				return
 			end
 		end
+		tries = 0 -- the mouse left the edge
 	end, { timeout = 250, type = "oneshot" })
 end
 hl.on("window.active", function() -- also fires when lan-mouse gives the keyboard back
-	leaveEdge()
+	watchEdge()
 end)
+local function hasClient() -- a host that's only controlled has nothing to retry
+	local f = io.open(os.getenv("HOME") .. "/.config/lan-mouse/config.toml")
+	local text = f and f:read("a") or ""
+	if f then
+		f:close()
+	end
+	return text:find("[[clients]]", 1, true) ~= nil
+end
 
 -- Next monitor; after the last one, the next lan-mouse host
 local justBack = false -- the way back lands on the last monitor: visit the others before leaving again
@@ -139,9 +160,9 @@ b("CTRL + K", function()
 	if edge and current == #mons and (#mons == 1 or not justBack) then
 		justBack = true
 		before = hl.get_cursor_pos()
-		moveInside(before, edge.monitor) -- only entering counts, so not from the edge itself
-		hl.dispatch(hl.dsp.cursor.move({ x = edge.x + edge.w / 2, y = edge.y + edge.h / 2 }))
-		leaveEdge()
+		tries = hasClient() and 6 or 0 -- about 3 s
+		cross(edge)
+		watchEdge()
 	elseif #mons > 1 then
 		justBack = false
 		hl.dispatch(hl.dsp.focus({ monitor = mons[current % #mons + 1].name }))
