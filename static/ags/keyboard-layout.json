@@ -599,6 +599,352 @@
         "type": "action"
       }
     },
+    "todo": {
+      "ESC": {
+        "desc": "Clear selection",
+        "icon": "󱊷",
+        "type": "action"
+      },
+      "TAB": {
+        "desc": "Last project",
+        "icon": "󰋚",
+        "type": "action"
+      },
+      "ENTER": {
+        "desc": "Open card",
+        "icon": "󰏫",
+        "type": "action"
+      },
+      "W": {
+        "desc": "Connections",
+        "icon": "󰴽",
+        "type": "action"
+      },
+      "Y": {
+        "desc": "yy Copy card",
+        "icon": "󰆏",
+        "type": "modifier"
+      },
+      "U": {
+        "desc": "Undo",
+        "icon": "󰕌",
+        "type": "action"
+      },
+      "I": {
+        "desc": "edIt card",
+        "icon": "󰏫",
+        "type": "action"
+      },
+      "O": {
+        "desc": "New card belOw",
+        "icon": "󱈀",
+        "type": "action"
+      },
+      "P": {
+        "desc": "Paste card",
+        "icon": "󰆒",
+        "type": "action"
+      },
+      "S": {
+        "desc": "Skip to card",
+        "icon": "󰳽",
+        "type": "action"
+      },
+      "D": {
+        "desc": "dd Cut card",
+        "icon": "󰆐",
+        "type": "modifier"
+      },
+      "F": {
+        "desc": "Filter",
+        "icon": "󰈳",
+        "type": "action"
+      },
+      "G": {
+        "desc": "gg Top, gn Next",
+        "icon": "󰞕",
+        "type": "modifier"
+      },
+      "H": {
+        "desc": "List left",
+        "icon": "󰁍",
+        "type": "action"
+      },
+      "J": {
+        "desc": "Card down",
+        "icon": "󰁅",
+        "type": "action"
+      },
+      "K": {
+        "desc": "Card up",
+        "icon": "󰁝",
+        "type": "action"
+      },
+      "L": {
+        "desc": "List right",
+        "icon": "󰁔",
+        "type": "action"
+      },
+      "Z": {
+        "desc": "Lower lists",
+        "icon": "󰕏",
+        "type": "action"
+      },
+      "X": {
+        "desc": "To list p i d w a x",
+        "icon": "󱧯",
+        "type": "modifier"
+      },
+      "C": {
+        "desc": "Connect to…",
+        "icon": "󱄀",
+        "type": "modifier"
+      },
+      "N": {
+        "desc": "Next match",
+        "icon": "󰒭",
+        "type": "action"
+      },
+      "M": {
+        "desc": "Move to project",
+        "icon": "󱉆",
+        "type": "action"
+      },
+      "/": {
+        "desc": "Search cards",
+        "icon": "󰍉",
+        "type": "action"
+      },
+      "LEFT": {
+        "desc": "List left",
+        "icon": "󰁍",
+        "type": "action"
+      },
+      "DOWN": {
+        "desc": "Card down",
+        "icon": "󰁅",
+        "type": "action"
+      },
+      "UP": {
+        "desc": "Card up",
+        "icon": "󰁝",
+        "type": "action"
+      },
+      "RIGHT": {
+        "desc": "List right",
+        "icon": "󰁔",
+        "type": "action"
+      }
+    },
+    "todo-g": {
+      "G": {
+        "desc": "Top",
+        "icon": "󰞕",
+        "type": "action"
+      },
+      "N": {
+        "desc": "Next connected",
+        "icon": "󱕆",
+        "type": "action"
+      }
+    },
+    "todo-shift": {
+      "1": {
+        "desc": "Urgent",
+        "icon": "󰈻",
+        "type": "action"
+      },
+      "=": {
+        "desc": "+ Checklist item",
+        "icon": "󰐒",
+        "type": "action"
+      },
+      "W": {
+        "desc": "All wires",
+        "icon": "󰴽",
+        "type": "action"
+      },
+      "U": {
+        "desc": "Redo",
+        "icon": "󰑎",
+        "type": "action"
+      },
+      "O": {
+        "desc": "New card abOve",
+        "icon": "󱈀",
+        "type": "action"
+      },
+      "A": {
+        "desc": "Add project",
+        "icon": "󰮝",
+        "type": "action"
+      },
+      "S": {
+        "desc": "Project menu",
+        "icon": "󰇙",
+        "type": "action"
+      },
+      "D": {
+        "desc": "Delete card",
+        "icon": "󰩺",
+        "type": "action"
+      },
+      "G": {
+        "desc": "Bottom",
+        "icon": "󰞒",
+        "type": "action"
+      },
+      "H": {
+        "desc": "Prev project",
+        "icon": "󰄽",
+        "type": "action"
+      },
+      "J": {
+        "desc": "Scroll down",
+        "icon": "󰄼",
+        "type": "action"
+      },
+      "K": {
+        "desc": "Scroll up",
+        "icon": "󰄿",
+        "type": "action"
+      },
+      "L": {
+        "desc": "Next project",
+        "icon": "󰄾",
+        "type": "action"
+      },
+      ";": {
+        "desc": ": Command",
+        "icon": "󰞷",
+        "type": "action"
+      },
+      "V": {
+        "desc": "Select several",
+        "icon": "󱊁",
+        "type": "action"
+      },
+      "N": {
+        "desc": "Prev match",
+        "icon": "󰒮",
+        "type": "action"
+      },
+      "/": {
+        "desc": "? All keys",
+        "icon": "󰘥",
+        "type": "action"
+      }
+    },
+    "todo-ctrl": {
+      "0": {
+        "desc": "Normal size",
+        "icon": "󱉶",
+        "type": "action"
+      },
+      "-": {
+        "desc": "Smaller",
+        "icon": "󰛬",
+        "type": "action"
+      },
+      "=": {
+        "desc": "Larger",
+        "icon": "󰛭",
+        "type": "action"
+      },
+      "A": {
+        "desc": "Select all text",
+        "icon": "󰒆",
+        "type": "action"
+      },
+      "H": {
+        "desc": "Prev project",
+        "icon": "󰄽",
+        "type": "action"
+      },
+      "J": {
+        "desc": "Next result",
+        "icon": "󰁅",
+        "type": "action"
+      },
+      "K": {
+        "desc": "Prev result",
+        "icon": "󰁝",
+        "type": "action"
+      },
+      "L": {
+        "desc": "Next project",
+        "icon": "󰄾",
+        "type": "action"
+      },
+      "X": {
+        "desc": "Cut text",
+        "icon": "󰆐",
+        "type": "action"
+      },
+      "C": {
+        "desc": "Copy text",
+        "icon": "󰆏",
+        "type": "action"
+      },
+      "V": {
+        "desc": "Paste text",
+        "icon": "󰆒",
+        "type": "action"
+      }
+    },
+    "todo-alt": {
+      "H": {
+        "desc": "Move card left",
+        "icon": "󰜳",
+        "type": "action"
+      },
+      "J": {
+        "desc": "Move card down",
+        "icon": "󰜰",
+        "type": "action"
+      },
+      "K": {
+        "desc": "Move card up",
+        "icon": "󰜹",
+        "type": "action"
+      },
+      "L": {
+        "desc": "Move card right",
+        "icon": "󰜶",
+        "type": "action"
+      }
+    },
+    "todo-alt-shift": {
+      "=": {
+        "desc": "+ Checklist item",
+        "icon": "󰐒",
+        "type": "action"
+      }
+    },
+    "todo-ctrl-shift": {
+      "H": {
+        "desc": "Move project left",
+        "icon": "󱧫",
+        "type": "action"
+      },
+      "L": {
+        "desc": "Move project right",
+        "icon": "󱧯",
+        "type": "action"
+      }
+    },
+    "todo-ctrl-alt-shift": {
+      "O": {
+        "desc": "Open project",
+        "icon": "󰥩",
+        "type": "action"
+      },
+      "P": {
+        "desc": "Prio",
+        "icon": "󰩃",
+        "type": "action"
+      }
+    },
     "firefox": {
       "T": {
         "desc": "new tab",
